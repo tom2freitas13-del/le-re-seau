@@ -76,7 +76,7 @@ interface SearchedProfile {
 
 export default function Discussions() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, zone } = useAuth();
   const navigate = useNavigate();
   const [view, setView] = useState<'list' | 'salon' | 'forum' | 'messages'>('list');
   const [activeSalon, setActiveSalon] = useState<string | null>(null);
@@ -89,16 +89,16 @@ export default function Discussions() {
   useEffect(() => { if (!user) navigate('/auth'); }, [user, navigate]);
 
   const loadForumUnread = useCallback(async () => {
-    if (!user) return;
+    if (!user || !zone) return;
     const { data: read } = await supabase.from('forum_reads').select('last_read_at').eq('user_id', user.id).maybeSingle();
-    let query = supabase.from('forum_posts').select('*', { count: 'exact', head: true }).neq('author_id', user.id);
+    let query = supabase.from('forum_posts').select('*', { count: 'exact', head: true }).eq('zone_id', zone.id).neq('author_id', user.id);
     if (read) query = query.gt('created_at', read.last_read_at);
     const { count } = await query;
     setForumUnread(count || 0);
-  }, [user]);
+  }, [user, zone]);
 
   const loadSalonUnread = useCallback(async () => {
-    if (!user) return;
+    if (!user || !zone) return;
     const { data: reads } = await supabase.from('salon_reads').select('salon, last_read_at').eq('user_id', user.id);
     const lastRead: Record<string, string> = {};
     (reads || []).forEach(r => { lastRead[r.salon] = r.last_read_at; });
@@ -110,6 +110,7 @@ export default function Discussions() {
       let q = supabase
         .from('salon_messages')
         .select('id', { count: 'exact', head: true })
+        .eq('zone_id', zone.id)
         .eq('salon', s.id)
         .neq('user_id', user.id);
       if (lastRead[s.id]) q = q.gt('created_at', lastRead[s.id]);
@@ -117,27 +118,27 @@ export default function Discussions() {
       return [s.id, count || 0] as const;
     }));
     setSalonUnread(Object.fromEntries(entries.filter(([, c]) => c > 0)));
-  }, [user]);
+  }, [user, zone]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !zone) return;
     loadSalonUnread();
     const channel = supabase
       .channel(`salon-unread-${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'salon_messages' }, () => loadSalonUnread())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'salon_messages', filter: `zone_id=eq.${zone.id}` }, () => loadSalonUnread())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, loadSalonUnread]);
+  }, [user, zone, loadSalonUnread]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !zone) return;
     loadForumUnread();
     const channel = supabase
       .channel(`forum-unread-${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'forum_posts' }, () => loadForumUnread())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'forum_posts', filter: `zone_id=eq.${zone.id}` }, () => loadForumUnread())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, loadForumUnread]);
+  }, [user, zone, loadForumUnread]);
 
   if (view === 'salon' && activeSalon) {
     return <SalonView salonId={activeSalon} onBack={() => { setView('list'); loadSalonUnread(); }} />;
@@ -264,7 +265,7 @@ export default function Discussions() {
 // ─────────────────────────────────────────────────────────────
 function MessagesView({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, zone } = useAuth();
   const navigate = useNavigate();
   const [conversations, setConversations] = useState<PrivateConversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -352,11 +353,12 @@ function MessagesView({ onBack }: { onBack: () => void }) {
   // d'affinité que Social — jusqu'ici il fallait passer par Communauté pour
   // trouver quelqu'un avec qui démarrer une conversation privée.
   const loadSuggestions = useCallback(async () => {
-    if (!user) return;
+    if (!user || !zone) return;
     const { data: mine } = await supabase.from('profiles').select('interests, status, availability').eq('user_id', user.id).single();
     if (!mine?.interests?.length) return;
     const { data: others } = await supabase.from('profiles')
       .select('user_id, name, photo_url, interests, status, availability')
+      .filter('effective_zone', 'eq', zone.id)
       .not('name', 'is', null).neq('user_id', user.id).limit(100);
     if (!others) return;
     const scored = others
@@ -365,7 +367,7 @@ function MessagesView({ onBack }: { onBack: () => void }) {
       .sort((a, b) => b.score - a.score)
       .slice(0, 10);
     setSuggestions(scored);
-  }, [user]);
+  }, [user, zone]);
 
   useEffect(() => { loadConversations(); loadGroups(); loadSuggestions(); }, [loadConversations, loadGroups, loadSuggestions]);
 
@@ -734,11 +736,11 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
 }
 
 // ─────────────────────────────────────────────────────────────
-// SALON — inchangé
+// SALON — un même thème (#plage…) est un salon distinct dans chaque zone
 // ─────────────────────────────────────────────────────────────
 function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void }) {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, zone } = useAuth();
   useTimeTick();
   const [messages, setMessages] = useState<SalonMessage[]>([]);
   const [senderNames, setSenderNames] = useState<Record<string, string>>({});
@@ -783,7 +785,8 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
     // actif), quiconque ouvrait la page se retrouvait bloqué sur l'histoire
     // ancienne, sans jamais voir les messages récents. On récupère les 100
     // plus récents (tri descendant), puis on les remet en ordre chronologique.
-    const { data } = await supabase.from('salon_messages').select('*').eq('salon', salonId).order('created_at', { ascending: false }).limit(100);
+    if (!zone) return;
+    const { data } = await supabase.from('salon_messages').select('*').eq('zone_id', zone.id).eq('salon', salonId).order('created_at', { ascending: false }).limit(100);
     if (data) {
       const chronological = data.reverse();
       setMessages(chronological);
@@ -791,14 +794,19 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
       await loadForMessages(chronological.map(m => m.id));
       if (user) markMessagesRead(chronological.filter(m => m.user_id !== user.id).map(m => m.id));
     }
-  }, [salonId, ensureSenderName, loadForMessages, user, markMessagesRead]);
+  }, [salonId, zone, ensureSenderName, loadForMessages, user, markMessagesRead]);
 
   useEffect(() => {
+    if (!zone) return;
     loadMessages();
+    // Le nom du canal inclut la zone : sinon l'indicateur "en train d'écrire"
+    // (broadcast) de #plage à Ré s'afficherait dans #plage d'une autre zone.
+    // Realtime n'accepte qu'un filtre : on filtre la zone côté serveur, le salon ici.
     const channel = supabase
-      .channel(`salon-${salonId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'salon_messages', filter: `salon=eq.${salonId}` }, (payload) => {
+      .channel(`salon-${zone.id}-${salonId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'salon_messages', filter: `zone_id=eq.${zone.id}` }, (payload) => {
         const m = payload.new as SalonMessage;
+        if (m.salon !== salonId) return;
         setMessages(prev => [...prev, m]);
         ensureSenderName(m.user_id);
         if (m.user_id !== user?.id) markMessagesRead([m.id]);
@@ -831,7 +839,7 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
       .subscribe();
     channelRef.current = channel;
     return () => { supabase.removeChannel(channel); };
-  }, [salonId, user, loadMessages, ensureSenderName, markMessagesRead, applyLikeInsert, applyLikeDelete, applyReadInsert]);
+  }, [salonId, zone, user, loadMessages, ensureSenderName, markMessagesRead, applyLikeInsert, applyLikeDelete, applyReadInsert]);
 
   // Marque le salon comme lu à l'entrée et à la sortie, pour que le badge
   // de non-lus sur la liste des salons se remette bien à zéro.
@@ -1085,7 +1093,7 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
 // ─────────────────────────────────────────────────────────────
 function ForumView({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, zone } = useAuth();
   useTimeTick();
   const [posts, setPosts] = useState<ForumPost[]>([]);
   const [authorNames, setAuthorNames] = useState<Record<string, string>>({});
@@ -1118,7 +1126,8 @@ function ForumView({ onBack }: { onBack: () => void }) {
   }, [user]);
 
   const loadPosts = useCallback(async () => {
-    const { data } = await supabase.from('forum_posts').select('*').order('created_at', { ascending: false }).limit(50);
+    if (!zone) return;
+    const { data } = await supabase.from('forum_posts').select('*').eq('zone_id', zone.id).order('created_at', { ascending: false }).limit(50);
     if (!data) return;
     setPosts(data);
 
@@ -1165,7 +1174,7 @@ function ForumView({ onBack }: { onBack: () => void }) {
       (comments || []).forEach(c => { cCounts[c.post_id] = (cCounts[c.post_id] || 0) + 1; });
       setCommentCounts(cCounts);
     }
-  }, [t, user]);
+  }, [t, user, zone]);
 
   useEffect(() => { loadPosts(); }, [loadPosts]);
 

@@ -10,7 +10,7 @@ import StoryViewer, { StoryAuthorGroup, StoryItem } from '@/components/StoryView
 
 export default function StoriesBar() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, zone } = useAuth();
   const { isBlocked } = useBlockedUsers();
   const [groups, setGroups] = useState<StoryAuthorGroup[]>([]);
   const [seenStoryIds, setSeenStoryIds] = useState<Set<string>>(new Set());
@@ -18,8 +18,8 @@ export default function StoriesBar() {
   const [viewingIndex, setViewingIndex] = useState<number | null>(null);
 
   const load = useCallback(async () => {
-    if (!user) return;
-    const { data: stories } = await supabase.from('stories').select('*').order('created_at', { ascending: true });
+    if (!user || !zone) return;
+    const { data: stories } = await supabase.from('stories').select('*').eq('zone_id', zone.id).order('created_at', { ascending: true });
     if (!stories) return;
 
     const { data: seen } = await supabase.from('story_views').select('story_id').eq('viewer_id', user.id);
@@ -53,17 +53,17 @@ export default function StoriesBar() {
     });
 
     setGroups([...mine, ...others]);
-  }, [user, isBlocked]);
+  }, [user, zone, isBlocked]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !zone) return;
     load();
     const channel = supabase
-      .channel('stories-bar')
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'stories' }, () => load())
+      .channel(`stories-bar:${zone.id}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'stories', filter: `zone_id=eq.${zone.id}` }, () => load())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, load]);
+  }, [user, zone, load]);
 
   if (!user) return null;
 

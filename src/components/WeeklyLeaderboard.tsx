@@ -24,31 +24,19 @@ const TOP_SIZE = 5;
 // points cette semaine et n'est pas déjà visible dans le top 5.
 export default function WeeklyLeaderboard() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, zone } = useAuth();
   const [ranked, setRanked] = useState<LeaderboardEntry[] | null>(null);
 
   useEffect(() => {
+    if (!zone) return;
     let cancelled = false;
-    (async () => {
-      // Classement complet (pas de limit) pour pouvoir calculer le rang
-      // personnel même hors du top 5 — la table reste petite pour l'instant.
-      const { data: summary } = await supabase
-        .from('user_points_summary')
-        .select('user_id, points_this_week, total_points')
-        .gt('points_this_week', 0)
-        .order('points_this_week', { ascending: false });
-      if (!summary || summary.length === 0) { if (!cancelled) setRanked([]); return; }
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, name, photo_url')
-        .in('user_id', summary.map(s => s.user_id));
-      const map = new Map((profiles || []).map(p => [p.user_id, p]));
-      if (!cancelled) {
-        setRanked(summary.map(s => ({ ...s, name: map.get(s.user_id)?.name || null, photo_url: map.get(s.user_id)?.photo_url || null })));
-      }
-    })();
+    // Classement de la zone calculé côté base (voir 077) : rang personnel
+    // calculable même hors du top, sans charger tout le classement national.
+    supabase.rpc('zone_weekly_leaderboard', { zid: zone.id }).then(({ data }) => {
+      if (!cancelled) setRanked(data || []);
+    });
     return () => { cancelled = true; };
-  }, []);
+  }, [zone]);
 
   if (!ranked || ranked.length === 0) return null;
 

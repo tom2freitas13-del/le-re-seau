@@ -9,20 +9,21 @@ export interface GeocodingResult {
   city: string | null;
 }
 
-// On limite la recherche à l'Île de Ré en biaisant les résultats autour de ses
-// coordonnées centrales, pour éviter d'avoir des résultats d'ailleurs en France
-// pour des noms de lieux ambigus (ex: "La Couarde" pourrait exister ailleurs).
-const ILE_DE_RE_LAT = 46.1833;
-const ILE_DE_RE_LON = -1.4167;
+// Les résultats sont biaisés autour d'un point (centre de la zone de
+// l'utilisateur) pour départager les noms de lieux ambigus — "La Couarde"
+// existe dans plusieurs départements. Sans point, recherche nationale.
+export interface GeoPoint { latitude: number; longitude: number }
 
-export async function searchAddress(query: string): Promise<GeocodingResult[]> {
+export async function searchAddress(query: string, near?: GeoPoint | null): Promise<GeocodingResult[]> {
   if (!query || query.trim().length < 3) return [];
 
   const url = new URL('https://data.geopf.fr/geocodage/search');
   url.searchParams.set('q', query.trim());
   url.searchParams.set('limit', '5');
-  url.searchParams.set('lat', String(ILE_DE_RE_LAT));
-  url.searchParams.set('lon', String(ILE_DE_RE_LON));
+  if (near) {
+    url.searchParams.set('lat', String(near.latitude));
+    url.searchParams.set('lon', String(near.longitude));
+  }
 
   try {
     const res = await fetch(url.toString());

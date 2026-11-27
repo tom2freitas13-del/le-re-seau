@@ -154,6 +154,44 @@ describe('content zoning', () => {
   });
 });
 
+describe('effective_zone computed field', () => {
+  it('lists default-zone members including those without a zone, but not members of another open zone', async () => {
+    const re = await zoneId('ile-de-re');
+    const noCommune = await createUser(db, 'FieldNoCommune');
+    const onRe = await createUser(db, 'FieldRe', { city: 'Ars-en-Ré' });
+    const other = (await one<{ id: string }>(
+      `insert into public.zones (slug, name, status, latitude, longitude) values ('field-zone', 'Field', 'open', 43.6, 1.44) returning id`)).id;
+    await db.query(`insert into public.zone_communes values ('31555', $1, 'Toulouse', '31', 43.6045, 1.444)`, [other]);
+    const inOther = await createUser(db, 'FieldToulouse', { commune_code: '31555' });
+
+    const viewer = await createUser(db, 'FieldViewer');
+    const { rows } = await asUser(db, viewer, () => db.query<{ user_id: string }>(
+      `select user_id from public.profiles p where public.effective_zone(p) = $1`, [re]));
+    const ids = rows.map(r => r.user_id);
+    expect(ids).toEqual(expect.arrayContaining([noCommune, onRe]));
+    expect(ids).not.toContain(inOther);
+  });
+});
+
+describe('zone weekly leaderboard', () => {
+  it('ranks this week\'s points of the zone members only, best first, without banned members', async () => {
+    const zid = (await one<{ id: string }>(
+      `insert into public.zones (slug, name, status, latitude, longitude) values ('board-zone', 'Board', 'open', 47.2, -1.55) returning id`)).id;
+    await db.query(`insert into public.zone_communes values ('44109', $1, 'Nantes', '44', 47.2184, -1.5536)`, [zid]);
+    const first = await createUser(db, 'BoardFirst', { commune_code: '44109' });
+    const second = await createUser(db, 'BoardSecond', { commune_code: '44109' });
+    const banned = await createUser(db, 'BoardBanned', { commune_code: '44109', is_banned: true });
+    const outsider = await createUser(db, 'BoardOutsider', { city: 'Loix' });
+    for (const [u, pts] of [[first, 30], [second, 10], [banned, 99], [outsider, 50]] as const) {
+      await db.query(`insert into public.user_points_ledger (user_id, points, reason) values ($1, $2, 'activity_created')`, [u, pts]);
+    }
+    const viewer = await createUser(db, 'BoardViewer');
+    const { rows } = await asUser(db, viewer, () =>
+      db.query<{ user_id: string; points_this_week: number }>(`select * from public.zone_weekly_leaderboard($1)`, [zid]));
+    expect(rows.map(r => [r.user_id, r.points_this_week])).toEqual([[first, 30], [second, 10]]);
+  });
+});
+
 describe('distance', () => {
   it('computes great-circle distances in km', async () => {
     const ars_rivedoux = await one<{ d: number }>(`select public.distance_km(46.2121, -1.5084, 46.1587, -1.2791) as d`);

@@ -278,8 +278,8 @@
     "emptyInterestFilter": "No one with that interest yet.",
     "cityFilterLabel": "Members in {{city}}",
     "emptyCityFilter": "No one has set {{city}} as their city of residence yet.",
-    "emptyProximity": "No one in your city right now.",
-    "emptyProximityNoCity": "Set your city of residence in your profile to see people nearby.",
+    "emptyProximity": "No one within {{km}} km right now.",
+    "emptyProximityNoCity": "Set your town in your profile to see people nearby.",
     "emptyOnline": "No one is online right now.",
     "sortedByMatch": "Profiles sorted by compatibility with your interests",
     "loadMore": "See more members"

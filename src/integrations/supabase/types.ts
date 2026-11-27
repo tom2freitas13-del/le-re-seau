@@ -877,6 +877,10 @@ export interface Database {
         Args: { uid: string };
         Returns: string;
       };
+      zone_weekly_leaderboard: {
+        Args: { zid: string };
+        Returns: { user_id: string; name: string | null; photo_url: string | null; points_this_week: number; total_points: number }[];
+      };
       distance_km: {
         Args: { lat1: number; lon1: number; lat2: number; lon2: number };
         Returns: number;

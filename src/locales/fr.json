@@ -278,8 +278,8 @@
     "emptyInterestFilter": "Personne avec ce centre d'intérêt pour l'instant.",
     "cityFilterLabel": "Membres à {{city}}",
     "emptyCityFilter": "Personne n'a encore mis {{city}} comme ville de résidence.",
-    "emptyProximity": "Personne dans ta ville pour le moment.",
-    "emptyProximityNoCity": "Renseigne ta ville de résidence dans ton profil pour voir les gens du coin.",
+    "emptyProximity": "Personne à moins de {{km}} km pour le moment.",
+    "emptyProximityNoCity": "Renseigne ta commune dans ton profil pour voir les gens du coin.",
     "emptyOnline": "Personne n'est en ligne pour le moment.",
     "sortedByMatch": "Profils triés par compatibilité avec vos intérêts",
     "loadMore": "Voir plus de membres"

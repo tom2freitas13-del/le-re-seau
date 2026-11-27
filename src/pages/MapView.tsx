@@ -12,9 +12,9 @@ import PoiDetailModal from '@/components/PoiDetailModal';
 import { Map as MapIcon, Calendar, MapPin, Users, X, List, Plus, Compass } from 'lucide-react';
 import { ACTIVITY_CATEGORIES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import { localDateKey } from '@/lib/dates';
 
 // Centre approximatif de l'Île de Ré, utilisé pour le zoom initial de la carte.
-const ILE_DE_RE_CENTER: [number, number] = [46.1833, -1.4167];
 
 interface MapActivity {
   id: string;
@@ -107,7 +107,9 @@ function MapResizeFix() {
 }
 
 // BUG FIX : clé stable via useRef pour éviter "Map container is already initialized"
-function LeafletMap({ activities, pois, activeRoute, onSelectActivity, onSelectPoi }: {
+function LeafletMap({ center, zoom, activities, pois, activeRoute, onSelectActivity, onSelectPoi }: {
+  center: [number, number];
+  zoom: number;
   activities: MapActivity[];
   pois: Poi[];
   activeRoute: number[][] | null;
@@ -116,7 +118,7 @@ function LeafletMap({ activities, pois, activeRoute, onSelectActivity, onSelectP
 }) {
   const mapKey = useRef(`map-${Date.now()}`).current;
   return (
-    <MapContainer key={mapKey} center={ILE_DE_RE_CENTER} zoom={12}
+    <MapContainer key={mapKey} center={center} zoom={zoom}
       style={{ position: 'absolute', inset: 0, zIndex: 0 }} scrollWheelZoom>
       <MapResizeFix />
       <TileLayer
@@ -142,7 +144,7 @@ function LeafletMap({ activities, pois, activeRoute, onSelectActivity, onSelectP
 
 export default function MapView() {
   const { t, i18n } = useTranslation();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, zone } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activities, setActivities] = useState<MapActivity[]>([]);
@@ -157,12 +159,13 @@ export default function MapView() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate('/auth'); return; }
-    loadActivities();
-    loadPois();
-  }, [user, authLoading, navigate]);
+    if (!zone) return;
+    loadActivities(zone.id);
+    loadPois(zone.id);
+  }, [user, authLoading, navigate, zone]);
 
-  const loadPois = async () => {
-    const { data } = await supabase.from('points_of_interest').select('*');
+  const loadPois = async (zoneId: string) => {
+    const { data } = await supabase.from('points_of_interest').select('*').eq('zone_id', zoneId);
     if (data) setPois(data as Poi[]);
   };
 
@@ -181,22 +184,26 @@ export default function MapView() {
     setSearchParams(prev => { prev.delete('poi'); return prev; }, { replace: true });
   }, [pois, searchParams, setSearchParams]);
 
-  const loadActivities = async () => {
+  const loadActivities = async (zoneId: string) => {
     setLoading(true);
     try {
       // BUG FIX : mêmes activités que /activities avant sa correction — sans
       // filtre de date, une sortie d'il y a 3 mois reste épinglée sur la
       // carte pour toujours, mélangée aux vraies sorties à venir.
-      const today = new Date().toISOString().slice(0, 10);
+      const today = localDateKey();
       const { data } = await supabase
         .from('activities')
         .select('id, title, category, location, latitude, longitude, activity_date, activity_time')
+        .eq('zone_id', zoneId)
         .not('latitude', 'is', null)
         .not('longitude', 'is', null)
         .or(`activity_date.is.null,activity_date.gte.${today}`);
 
       if (data) {
-        const { data: parts } = await supabase.from('activity_participants').select('activity_id');
+        // Seulement les inscriptions des activités affichées (avant : toute la table).
+        const { data: parts } = data.length
+          ? await supabase.from('activity_participants').select('activity_id').in('activity_id', data.map(a => a.id))
+          : { data: [] };
         const counts: Record<string, number> = {};
         (parts || []).forEach(p => { counts[p.activity_id] = (counts[p.activity_id] || 0) + 1; });
 
@@ -278,6 +285,10 @@ export default function MapView() {
         ) : (
           <ErrorBoundary fallbackTitle={t('mapView.mapErrorTitle')} fallbackMessage={t('mapView.mapErrorMessage')}>
             <LeafletMap
+              // Recrée la carte si la zone change, pour la recentrer.
+              key={zone?.id}
+              center={zone ? [zone.latitude, zone.longitude] : [46.6, 2.4]}
+              zoom={zone?.default_zoom ?? 6}
               activities={filtered}
               pois={showPois ? pois : []}
               activeRoute={activeRoute}

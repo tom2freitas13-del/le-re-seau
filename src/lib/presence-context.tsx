@@ -19,13 +19,16 @@ export const usePresence = () => useContext(PresenceContext);
 const HEARTBEAT_MS = 60_000;
 
 export function PresenceProvider({ children }: { children: ReactNode }) {
-  const { user } = useAuth();
+  const { user, zone } = useAuth();
   const [onlineUserIds, setOnlineUserIds] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    if (!user) { setOnlineUserIds(new Set()); return; }
+    if (!user || !zone) { setOnlineUserIds(new Set()); return; }
 
-    const channel = supabase.channel('online-users', {
+    // Un canal de présence par zone : sur un canal unique, chaque arrivée /
+    // départ serait diffusé à tous les connectés de France (coût quadratique).
+    // Un correspondant d'une autre zone s'affiche via last_seen (« vu à l'instant »).
+    const channel = supabase.channel(`online-users:${zone.id}`, {
       config: { presence: { key: user.id } },
     });
 
@@ -52,7 +55,7 @@ export function PresenceProvider({ children }: { children: ReactNode }) {
       touchLastSeen();
       supabase.removeChannel(channel);
     };
-  }, [user]);
+  }, [user, zone]);
 
   const value: PresenceContextType = {
     onlineUserIds,
