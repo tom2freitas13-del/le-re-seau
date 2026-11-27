@@ -28,9 +28,13 @@ begin
     raise exception 'Seul le propriétaire du site peut modifier ce statut.';
   end if;
 
+  -- referral_count / referred_by : posés par les triggers d'inscription ;
+  -- modifiables à la main, ils permettaient de s'offrir le badge Ambassadeur.
   if (new.is_pro is distinct from old.is_pro
       or new.is_admin is distinct from old.is_admin
-      or new.is_banned is distinct from old.is_banned)
+      or new.is_banned is distinct from old.is_banned
+      or new.referral_count is distinct from old.referral_count
+      or new.referred_by is distinct from old.referred_by)
      and not public.is_admin_user(auth.uid()) then
     raise exception 'Seul un administrateur peut modifier ce statut.';
   end if;

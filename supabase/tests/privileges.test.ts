@@ -35,6 +35,20 @@ describe('privileged profile columns', () => {
     await expect(selfUpdate(member, 'is_pro = true')).rejects.toThrow(/administrateur/);
   });
 
+  it('a member cannot inflate their referral count (Ambassador badge)', async () => {
+    await expect(selfUpdate(member, 'referral_count = 99')).rejects.toThrow(/administrateur/);
+  });
+
+  it('signing up through a referral still credits the referrer', async () => {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into auth.users (email, raw_user_meta_data) values ('friend@test.local', $1) returning id`,
+      [JSON.stringify({ name: 'Friend', referred_by: admin })]);
+    const { rows: ref } = await db.query<{ referral_count: number }>(
+      `select referral_count from public.profiles where user_id = $1`, [admin]);
+    expect(rows[0].id).toBeDefined();
+    expect(ref[0].referral_count).toBe(1);
+  });
+
   it('a member can still edit their regular profile fields', async () => {
     await expect(selfUpdate(member, `bio = 'Salut'`)).resolves.toBeDefined();
   });
