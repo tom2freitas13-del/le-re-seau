@@ -1,0 +1,71 @@
+// Recherche de communes françaises via l'API officielle "Découpage
+// administratif" (geo.api.gouv.fr, Etalab) : gratuite, sans clé, sans
+// traceur. On n'en garde que le centre de la commune, jamais une position
+// GPS précise de la personne.
+
+export interface Commune {
+  code: string;            // code INSEE
+  name: string;
+  departmentCode: string;
+  latitude: number;        // centre de la commune
+  longitude: number;
+  postcodes: string[];
+}
+
+interface ApiCommune {
+  code?: string;
+  nom?: string;
+  codeDepartement?: string;
+  codesPostaux?: string[];
+  centre?: { coordinates?: [number, number] };
+}
+
+const API = 'https://geo.api.gouv.fr/communes';
+const FIELDS = 'nom,code,codeDepartement,codesPostaux,centre';
+
+function toCommune(c: ApiCommune): Commune | null {
+  const coords = c.centre?.coordinates;
+  if (!c.code || !c.nom || !c.codeDepartement || !coords) return null;
+  return {
+    code: c.code,
+    name: c.nom,
+    departmentCode: c.codeDepartement,
+    latitude: coords[1],
+    longitude: coords[0],
+    postcodes: c.codesPostaux ?? [],
+  };
+}
+
+async function fetchCommunes(params: Record<string, string>, signal?: AbortSignal): Promise<Commune[]> {
+  const url = new URL(API);
+  url.searchParams.set('fields', FIELDS);
+  for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
+  try {
+    const res = await fetch(url.toString(), { signal });
+    if (!res.ok) return [];
+    const data: unknown = await res.json();
+    if (!Array.isArray(data)) return [];
+    return data.map(toCommune).filter((c): c is Commune => c !== null);
+  } catch {
+    return [];
+  }
+}
+
+/** Recherche par nom (les plus peuplées d'abord) ou par code postal (5 chiffres). */
+export function searchCommunes(query: string, signal?: AbortSignal): Promise<Commune[]> {
+  const q = query.trim();
+  if (/^\d{5}$/.test(q)) return fetchCommunes({ codePostal: q }, signal);
+  if (q.length < 2) return Promise.resolve([]);
+  return fetchCommunes({ nom: q, boost: 'population', limit: '8' }, signal);
+}
+
+/** Commune contenant un point (géolocalisation de l'appareil). */
+export async function communeAt(latitude: number, longitude: number, signal?: AbortSignal): Promise<Commune | null> {
+  const found = await fetchCommunes({ lat: String(latitude), lon: String(longitude) }, signal);
+  return found[0] ?? null;
+}
+
+/** Libellé affiché : "La Flotte (17)". */
+export function communeLabel(c: { name: string; departmentCode: string }): string {
+  return `${c.name} (${c.departmentCode})`;
+}

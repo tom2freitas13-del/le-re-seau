@@ -11,10 +11,14 @@ import AvailableNowToggle from '@/components/AvailableNowToggle';
 import { CommunityLevelProgress } from '@/components/CommunityLevelBadge';
 import { GamificationInfoLink } from '@/components/GamificationInfoModal';
 import { cn } from '@/lib/utils';
-import { STATUS_OPTIONS, AVAILABILITY_OPTIONS, INTEREST_OPTIONS, MIN_AGE, MAX_AGE, ILE_DE_RE_CITIES } from '@/lib/constants';
+import { STATUS_OPTIONS, AVAILABILITY_OPTIONS, INTEREST_OPTIONS, MIN_AGE, MAX_AGE } from '@/lib/constants';
+import CommunePicker from '@/components/CommunePicker';
+import type { Commune } from '@/lib/communes';
 import { usePendingReportsCount } from '@/lib/usePendingReportsCount';
 
 const BIO_MAX = 300;
+// Rayons proposés (bornés côté base entre 5 et 100 km).
+const RADIUS_OPTIONS = [10, 25, 50, 100] as const;
 const MAX_PHOTO_SIZE_MB = 5;
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -26,7 +30,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 // suppression de compte…) vit dans /settings, via l'icône ⚙️ du header.
 export default function Profile() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, refreshZone } = useAuth();
   const navigate = useNavigate();
   const pendingReports = usePendingReportsCount();
   const [loading, setLoading] = useState(false);
@@ -37,7 +41,8 @@ export default function Profile() {
   const [bio, setBio] = useState('');
   const [status, setStatus] = useState('');
   const [availability, setAvailability] = useState('');
-  const [city, setCity] = useState('');
+  const [commune, setCommune] = useState<Commune | null>(null);
+  const [radiusKm, setRadiusKm] = useState(25);
   const [interests, setInterests] = useState<string[]>([]);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [instagram, setInstagram] = useState('');
@@ -53,7 +58,10 @@ export default function Profile() {
       setBio(data.bio || '');
       setStatus(data.status || '');
       setAvailability(data.availability || '');
-      setCity(data.city || '');
+      setCommune(data.commune_code && data.commune_name && data.department_code && data.latitude != null && data.longitude != null
+        ? { code: data.commune_code, name: data.commune_name, departmentCode: data.department_code, latitude: data.latitude, longitude: data.longitude, postcodes: [] }
+        : null);
+      setRadiusKm(data.search_radius_km ?? 25);
       setInterests(data.interests || []);
       setPhotoUrl(data.photo_url);
       setInstagram(data.instagram || '');
@@ -131,7 +139,15 @@ export default function Profile() {
       photo_url: photoUrl,
       status: (status || null) as 'resident' | 'frequent' | 'vacation' | null,
       availability: (availability || null) as 'weekend' | 'week' | 'summer' | 'year' | null,
-      city: city || null,
+      // La base recalcule la zone et, pour une commune d'une zone, reprend
+      // ses coordonnées officielles (voir 076_geo_zones.sql).
+      commune_code: commune?.code ?? null,
+      commune_name: commune?.name ?? null,
+      department_code: commune?.departmentCode ?? null,
+      latitude: commune?.latitude ?? null,
+      longitude: commune?.longitude ?? null,
+      city: commune?.name ?? null,
+      search_radius_km: radiusKm,
       interests,
       instagram: instagram.trim() || null,
       linkedin: linkedin.trim() || null,
@@ -141,6 +157,7 @@ export default function Profile() {
       toast.error(error.message || t('profile.saveError'));
     } else {
       toast.success(t('profile.saveSuccess'));
+      refreshZone();
     }
     setLoading(false);
   };
@@ -155,8 +172,8 @@ export default function Profile() {
     { key: 'interests', done: interests.length > 0, label: t('profile.completionInterests') },
     { key: 'status', done: status.length > 0, label: t('profile.completionStatus') },
     { key: 'availability', done: availability.length > 0, label: t('profile.completionAvailability') },
-    { key: 'city', done: city.length > 0, label: t('profile.completionCity') },
-  ], [name, photoUrl, bio, interests, status, availability, city, t]);
+    { key: 'city', done: commune !== null, label: t('profile.completionCity') },
+  ], [name, photoUrl, bio, interests, status, availability, commune, t]);
   const completionPercent = Math.round((profileSteps.filter(s => s.done).length / profileSteps.length) * 100);
 
   return (
@@ -364,20 +381,29 @@ export default function Profile() {
           <p className="text-xs text-muted-foreground mb-3" style={{ fontFamily: 'Jost, sans-serif' }}>
             {t('profile.cityDesc')}
           </p>
-          <div className="flex flex-wrap gap-2">
-            {ILE_DE_RE_CITIES.map(c => (
-              <button key={c} onClick={() => setCity(c === city ? '' : c)}
-                className={cn(
-                  'rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 border',
-                  city === c
-                    ? 'border-primary bg-primary text-white shadow-md shadow-primary/20'
-                    : 'border-border bg-background hover:bg-secondary text-foreground'
-                )}
-                style={{ fontFamily: 'Jost, sans-serif' }}>
-                {c}
-              </button>
-            ))}
-          </div>
+          <CommunePicker value={commune} onChange={setCommune} />
+
+          {commune && (
+            <fieldset className="mt-4">
+              <legend className="text-xs font-medium text-muted-foreground mb-2" style={{ fontFamily: 'Jost, sans-serif' }}>
+                {t('profile.radiusTitle')}
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {RADIUS_OPTIONS.map(km => (
+                  <button key={km} type="button" onClick={() => setRadiusKm(km)} aria-pressed={radiusKm === km}
+                    className={cn(
+                      'rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 border',
+                      radiusKm === km
+                        ? 'border-primary bg-primary text-white shadow-md shadow-primary/20'
+                        : 'border-border bg-background hover:bg-secondary text-foreground'
+                    )}
+                    style={{ fontFamily: 'Jost, sans-serif' }}>
+                    {t('profile.radiusOption', { km })}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
         </div>
 
         {/* Centres d'intérêt */}

@@ -295,6 +295,19 @@
     "services": "Services",
     "servicesDesc": "Offers and requests for help between neighbours"
   },
+  "communePicker": {
+    "label": "Town of residence",
+    "placeholder": "Town name or postcode",
+    "useMyLocation": "Use my location",
+    "locating": "Locating…",
+    "locationDenied": "Location access denied: search for your town by name.",
+    "locationUnavailable": "Location unavailable: search for your town by name.",
+    "notFound": "No town found.",
+    "change": "Change",
+    "cancel": "Cancel",
+    "clear": "Remove town",
+    "privacyNote": "Only your town is saved, never your exact position."
+  },
   "locationPicker": {
     "defaultPlaceholder": "Search for a place on the island..."
   },
@@ -1090,8 +1103,10 @@
     "availableNowEnabled": "You're now visible as available for 2h!",
     "availableNowDisabled": "Status turned off.",
     "availableNowError": "Couldn't update your status.",
-    "cityTitle": "My city of residence",
+    "cityTitle": "My town",
     "cityDesc": "Get notified when an activity is created near you.",
+    "radiusTitle": "\"Near me\" radius",
+    "radiusOption": "{{km}} km",
     "interests": "Interests",
     "interestsDesc": "Select your activities — they're used to suggest compatible profiles.",
     "saving": "Saving...",

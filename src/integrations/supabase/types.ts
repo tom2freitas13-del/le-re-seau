@@ -33,6 +33,52 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['notifications']['Insert']>;
         Relationships: [];
       };
+      zones: {
+        Row: {
+          id: string;
+          slug: string;
+          name: string;
+          status: 'open' | 'waitlist';
+          is_default: boolean;
+          latitude: number;
+          longitude: number;
+          default_zoom: number;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          slug: string;
+          name: string;
+          status?: 'open' | 'waitlist';
+          is_default?: boolean;
+          latitude: number;
+          longitude: number;
+          default_zoom?: number;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['zones']['Insert']>;
+        Relationships: [];
+      };
+      zone_communes: {
+        Row: {
+          commune_code: string;
+          zone_id: string;
+          name: string;
+          department_code: string;
+          latitude: number;
+          longitude: number;
+        };
+        Insert: {
+          commune_code: string;
+          zone_id: string;
+          name: string;
+          department_code: string;
+          latitude: number;
+          longitude: number;
+        };
+        Update: Partial<Database['public']['Tables']['zone_communes']['Insert']>;
+        Relationships: [];
+      };
       moderation_access_log: {
         Row: {
           id: string;
@@ -79,6 +125,13 @@ export interface Database {
           referred_by: string | null;
           referral_count: number;
           city: string | null;
+          commune_code: string | null;
+          commune_name: string | null;
+          department_code: string | null;
+          latitude: number | null;
+          longitude: number | null;
+          search_radius_km: number;
+          zone_id: string | null;
           profile_nudge_sent: boolean;
           available_now_until: string | null;
           created_at: string;
@@ -105,6 +158,12 @@ export interface Database {
           referred_by?: string | null;
           referral_count?: number;
           city?: string | null;
+          commune_code?: string | null;
+          commune_name?: string | null;
+          department_code?: string | null;
+          latitude?: number | null;
+          longitude?: number | null;
+          search_radius_km?: number;
           profile_nudge_sent?: boolean;
           available_now_until?: string | null;
           created_at?: string;
@@ -207,6 +266,7 @@ export interface Database {
           text: string | null;
           background_color: string | null;
           created_at: string;
+          zone_id: string;
         };
         Insert: {
           id?: string;
@@ -215,6 +275,7 @@ export interface Database {
           text?: string | null;
           background_color?: string | null;
           created_at?: string;
+          zone_id?: string;
         };
         Update: Partial<Database['public']['Tables']['stories']['Insert']>;
         Relationships: [];
@@ -313,6 +374,7 @@ export interface Database {
           website_url: string | null;
           route_waypoints: number[][] | null;
           created_at: string;
+          zone_id: string;
         };
         Insert: {
           id?: string;
@@ -327,6 +389,7 @@ export interface Database {
           website_url?: string | null;
           route_waypoints?: number[][] | null;
           created_at?: string;
+          zone_id?: string;
         };
         Update: Partial<Database['public']['Tables']['points_of_interest']['Insert']>;
         Relationships: [];
@@ -442,6 +505,7 @@ export interface Database {
           attachment_url: string | null;
           attachment_type: 'audio' | 'image' | null;
           created_at: string;
+          zone_id: string;
         };
         Insert: {
           id?: string;
@@ -451,6 +515,7 @@ export interface Database {
           attachment_url?: string | null;
           attachment_type?: 'audio' | 'image' | null;
           created_at?: string;
+          zone_id?: string;
         };
         Update: Partial<Database['public']['Tables']['salon_messages']['Insert']>;
         Relationships: [];
@@ -464,6 +529,7 @@ export interface Database {
           attachment_url: string | null;
           attachment_type: 'audio' | 'image' | null;
           created_at: string;
+          zone_id: string;
         };
         Insert: {
           id?: string;
@@ -473,6 +539,7 @@ export interface Database {
           attachment_url?: string | null;
           attachment_type?: 'audio' | 'image' | null;
           created_at?: string;
+          zone_id?: string;
         };
         Update: Partial<Database['public']['Tables']['forum_posts']['Insert']>;
         Relationships: [];
@@ -518,6 +585,7 @@ export interface Database {
           photo_url: string;
           caption: string | null;
           created_at: string;
+          zone_id: string;
         };
         Insert: {
           id?: string;
@@ -525,6 +593,7 @@ export interface Database {
           photo_url: string;
           caption?: string | null;
           created_at?: string;
+          zone_id?: string;
         };
         Update: Partial<Database['public']['Tables']['feed_posts']['Insert']>;
         Relationships: [];
@@ -576,6 +645,7 @@ export interface Database {
           category: string | null;
           fulfilled: boolean;
           created_at: string;
+          zone_id: string;
         };
         Insert: {
           id?: string;
@@ -589,6 +659,7 @@ export interface Database {
           category?: string | null;
           fulfilled?: boolean;
           created_at?: string;
+          zone_id?: string;
         };
         Update: Partial<Database['public']['Tables']['job_offers']['Insert']>;
         Relationships: [];
@@ -603,6 +674,7 @@ export interface Database {
           category: string | null;
           fulfilled: boolean;
           created_at: string;
+          zone_id: string;
         };
         Insert: {
           id?: string;
@@ -613,6 +685,7 @@ export interface Database {
           category?: string | null;
           fulfilled?: boolean;
           created_at?: string;
+          zone_id?: string;
         };
         Update: Partial<Database['public']['Tables']['job_requests']['Insert']>;
         Relationships: [];
@@ -635,6 +708,7 @@ export interface Database {
           group_id: string | null;
           reminder_sent: boolean;
           created_at: string;
+          zone_id: string;
         };
         Insert: {
           id?: string;
@@ -653,6 +727,7 @@ export interface Database {
           group_id?: string | null;
           reminder_sent?: boolean;
           created_at?: string;
+          zone_id?: string;
         };
         Update: Partial<Database['public']['Tables']['activities']['Insert']>;
         Relationships: [];
@@ -793,6 +868,18 @@ export interface Database {
       is_site_owner: {
         Args: { uid: string };
         Returns: boolean;
+      };
+      my_zone: {
+        Args: Record<string, never>;
+        Returns: Database['public']['Tables']['zones']['Row'][];
+      };
+      effective_zone_id: {
+        Args: { uid: string };
+        Returns: string;
+      };
+      distance_km: {
+        Args: { lat1: number; lon1: number; lat2: number; lon2: number };
+        Returns: number;
       };
       log_moderation_access: {
         Args: {

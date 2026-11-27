@@ -1,7 +1,10 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import { LANGUAGE_STORAGE_KEY, setLanguage } from '@/lib/i18n';
+
+export type Zone = Database['public']['Tables']['zones']['Row'];
 
 interface AuthContextType {
   user: User | null;
@@ -12,6 +15,11 @@ interface AuthContextType {
   // Exploitant unique du site (profiles.is_owner). Distinct de isAdmin :
   // seul lui peut consulter toutes les conversations privées pour la modération.
   isOwner: boolean;
+  // Communauté locale dont l'utilisateur voit et alimente les contenus
+  // (calculée côté serveur : sa zone si elle est ouverte, sinon la zone par
+  // défaut). Null tant qu'elle n'est pas chargée.
+  zone: Zone | null;
+  refreshZone: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -22,6 +30,8 @@ const AuthContext = createContext<AuthContextType>({
   isAdmin: false,
   isBanned: false,
   isOwner: false,
+  zone: null,
+  refreshZone: async () => {},
   signOut: async () => {},
 });
 
@@ -34,6 +44,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isBanned, setIsBanned] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const [zone, setZone] = useState<Zone | null>(null);
+
+  const refreshZone = useCallback(async () => {
+    const { data, error } = await supabase.rpc('my_zone');
+    if (error) { console.warn('my_zone', error.message); return; }
+    const next = data?.[0] ?? null;
+    // Évite de re-rendre toute l'appli (et de relancer les requêtes filtrées
+    // par zone) quand la zone n'a pas changé.
+    setZone(prev => (prev?.id === next?.id ? prev : next));
+  }, []);
+
+  // Rechargée à chaque connexion / déconnexion (un visiteur a la zone par défaut).
+  useEffect(() => {
+    if (loading) return;
+    refreshZone();
+  }, [user?.id, loading, refreshZone]);
 
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
@@ -103,7 +129,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, isBanned, isOwner, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, isAdmin, isBanned, isOwner, zone, refreshZone, signOut }}>
       {children}
     </AuthContext.Provider>
   );

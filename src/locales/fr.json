@@ -295,6 +295,19 @@
     "services": "Services",
     "servicesDesc": "Offres et demandes d'entraide entre voisins"
   },
+  "communePicker": {
+    "label": "Commune de résidence",
+    "placeholder": "Nom de ta commune ou code postal",
+    "useMyLocation": "Utiliser ma position",
+    "locating": "Localisation…",
+    "locationDenied": "Accès à la position refusé : cherche ta commune par son nom.",
+    "locationUnavailable": "Position introuvable : cherche ta commune par son nom.",
+    "notFound": "Aucune commune trouvée.",
+    "change": "Modifier",
+    "cancel": "Annuler",
+    "clear": "Retirer la commune",
+    "privacyNote": "Seule ta commune est enregistrée, jamais ta position exacte."
+  },
   "locationPicker": {
     "defaultPlaceholder": "Rechercher un lieu sur l'île..."
   },
@@ -1092,8 +1105,10 @@
     "availableNowEnabled": "Tu es visible comme disponible pendant 2h !",
     "availableNowDisabled": "Statut désactivé.",
     "availableNowError": "Impossible de mettre à jour ton statut.",
-    "cityTitle": "Ma ville de résidence",
+    "cityTitle": "Ma commune",
     "cityDesc": "Reçois une notification quand une activité est créée près de chez toi.",
+    "radiusTitle": "Rayon « près de chez moi »",
+    "radiusOption": "{{km}} km",
     "saving": "Sauvegarde...",
     "saveProfile": "✨ Enregistrer mon profil",
     "referralTitle": "Inviter des amis",
