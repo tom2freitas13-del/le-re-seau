@@ -65,6 +65,55 @@ export async function communeAt(latitude: number, longitude: number, signal?: Ab
   return found[0] ?? null;
 }
 
+// ── Intercommunalités (EPCI) ────────────────────────────────────────────────
+// Une zone correspond souvent à une intercommunalité (ex : « CC de l'Ile de
+// Ré » = les 10 communes de l'île, « Métropole de Lyon »). Permet d'ajouter
+// toutes ses communes d'un coup dans l'écran admin des zones.
+
+export interface Intercommunality {
+  code: string;            // SIREN de l'EPCI
+  name: string;
+  population: number | null;
+}
+
+/** Recherche d'intercommunalités par nom (les plus peuplées d'abord). */
+export async function searchIntercommunalities(query: string, signal?: AbortSignal): Promise<Intercommunality[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const url = new URL('https://geo.api.gouv.fr/epcis');
+  url.searchParams.set('nom', q);
+  url.searchParams.set('fields', 'nom,code,population');
+  url.searchParams.set('boost', 'population');
+  url.searchParams.set('limit', '8');
+  try {
+    const res = await fetch(url.toString(), { signal });
+    if (!res.ok) return [];
+    const data: unknown = await res.json();
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter((e): e is { code: string; nom: string; population?: number } => typeof e?.code === 'string' && typeof e?.nom === 'string')
+      .map(e => ({ code: e.code, name: e.nom, population: e.population ?? null }));
+  } catch {
+    return [];
+  }
+}
+
+/** Toutes les communes d'une intercommunalité. */
+export async function intercommunalityCommunes(epciCode: string, signal?: AbortSignal): Promise<Commune[]> {
+  if (!/^\d{9}$/.test(epciCode)) return [];
+  const url = new URL(`https://geo.api.gouv.fr/epcis/${epciCode}/communes`);
+  url.searchParams.set('fields', FIELDS);
+  try {
+    const res = await fetch(url.toString(), { signal });
+    if (!res.ok) return [];
+    const data: unknown = await res.json();
+    if (!Array.isArray(data)) return [];
+    return data.map(toCommune).filter((c): c is Commune => c !== null);
+  } catch {
+    return [];
+  }
+}
+
 /** Libellé affiché : "La Flotte (17)". */
 export function communeLabel(c: { name: string; departmentCode: string }): string {
   return `${c.name} (${c.departmentCode})`;

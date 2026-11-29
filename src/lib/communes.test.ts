@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { searchCommunes, communeAt, communeLabel } from './communes';
+import { searchCommunes, communeAt, communeLabel, searchIntercommunalities, intercommunalityCommunes } from './communes';
 
 const LA_FLOTTE = {
   nom: 'La Flotte', code: '17161', codeDepartement: '17', codesPostaux: ['17630'],
@@ -63,6 +63,22 @@ describe('communeAt', () => {
   it('returns null outside France', async () => {
     mockFetch([]);
     expect(await communeAt(0, 0)).toBeNull();
+  });
+});
+
+describe('intercommunalities', () => {
+  it('searches intercommunalities by name', async () => {
+    const fetchFn = mockFetch([{ nom: "CC de l'Ile de Ré", code: '241700459', population: 17891 }, { nom: 'sans code' }]);
+    expect(await searchIntercommunalities('ile de re')).toEqual([{ code: '241700459', name: "CC de l'Ile de Ré", population: 17891 }]);
+    expect(new URL(fetchFn.mock.calls[0][0]).pathname).toBe('/epcis');
+  });
+
+  it('lists the communes of an intercommunality, and rejects malformed codes', async () => {
+    const fetchFn = mockFetch([LA_FLOTTE]);
+    expect((await intercommunalityCommunes('241700459')).map(c => c.code)).toEqual(['17161']);
+    expect(new URL(fetchFn.mock.calls[0][0]).pathname).toBe('/epcis/241700459/communes');
+    expect(await intercommunalityCommunes('../communes')).toEqual([]);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });
 

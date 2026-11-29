@@ -3,12 +3,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ShieldCheck, ArrowLeft, Check, X, Ban, ShieldOff, Store, Search, BarChart3, MessagesSquare } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, Check, X, Ban, ShieldOff, Store, Search, BarChart3, MessagesSquare, MapPinned } from 'lucide-react';
 import { toast } from 'sonner';
 import { REPORT_REASONS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import AdminStatsPanel from '@/components/AdminStatsPanel';
 import AdminConversationsPanel from '@/components/AdminConversationsPanel';
+import AdminZonesPanel from '@/components/AdminZonesPanel';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
 interface Report {
@@ -49,7 +50,7 @@ export default function Admin() {
   const [reportedContent, setReportedContent] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<'pending' | 'reviewed' | 'dismissed' | 'all'>('pending');
   const [loading, setLoading] = useState(true);
-  const [section, setSection] = useState<'reports' | 'pro' | 'stats' | 'conversations'>('reports');
+  const [section, setSection] = useState<'reports' | 'pro' | 'stats' | 'zones' | 'conversations'>('reports');
   const [proQuery, setProQuery] = useState('');
   const [proResults, setProResults] = useState<ProSearchResult[]>([]);
   const [proSearching, setProSearching] = useState(false);
@@ -228,6 +229,12 @@ export default function Admin() {
             style={{ fontFamily: 'Jost, sans-serif' }}>
             <BarChart3 className="h-3.5 w-3.5" /> {t('admin.statsTitle')}
           </button>
+          <button onClick={() => setSection('zones')}
+            className={cn('flex-1 rounded-full px-4 py-2.5 text-sm font-medium transition-all flex items-center justify-center gap-1.5',
+              section === 'zones' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'bg-secondary text-muted-foreground')}
+            style={{ fontFamily: 'Jost, sans-serif' }}>
+            <MapPinned className="h-3.5 w-3.5" /> {t('admin.zones.title')}
+          </button>
           {/* Réservé au propriétaire du site (profiles.is_owner). La RLS
               (migration 072) est la vraie barrière : ce bouton n'est qu'un
               raccourci d'UI. */}
@@ -242,6 +249,8 @@ export default function Admin() {
         </div>
 
         {section === 'stats' && <AdminStatsPanel />}
+
+        {section === 'zones' && <AdminZonesPanel />}
 
         {section === 'conversations' && isOwner && <AdminConversationsPanel />}
 

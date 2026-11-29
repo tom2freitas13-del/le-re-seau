@@ -877,6 +877,25 @@ export interface Database {
         Args: { uid: string };
         Returns: string;
       };
+      admin_zone_overview: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; slug: string; name: string; status: 'open' | 'waitlist'; is_default: boolean;
+          latitude: number; longitude: number; default_zoom: number; commune_count: number; member_count: number;
+        }[];
+      };
+      admin_zone_demand: {
+        Args: { max_rows?: number };
+        Returns: { commune_code: string; commune_name: string; department_code: string; waitlist_zone: string | null; member_count: number }[];
+      };
+      admin_add_zone_communes: {
+        Args: {
+          zid: string;
+          communes: { code: string; name: string; department_code: string; latitude: number; longitude: number }[];
+          move_existing?: boolean;
+        };
+        Returns: { added: number; moved: number; skipped: number }[];
+      };
       zone_weekly_leaderboard: {
         Args: { zid: string };
         Returns: { user_id: string; name: string | null; photo_url: string | null; points_this_week: number; total_points: number }[];
