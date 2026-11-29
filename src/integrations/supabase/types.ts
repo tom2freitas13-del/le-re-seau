@@ -900,6 +900,13 @@ export interface Database {
           latitude: number; longitude: number; default_zoom: number; commune_count: number; member_count: number;
         }[];
       };
+      owner_conversation_index: {
+        Args: { search?: string | null; max_rows?: number; before?: string | null };
+        Returns: {
+          user_a: string; user_b: string; name_a: string | null; name_b: string | null;
+          last_content: string; last_attachment_type: 'audio' | 'image' | null; last_at: string; message_count: number;
+        }[];
+      };
       admin_zone_moderators: {
         Args: { zid: string };
         Returns: { user_id: string; name: string | null; photo_url: string | null; is_banned: boolean; created_at: string }[];

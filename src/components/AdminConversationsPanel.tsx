@@ -21,20 +21,12 @@ import ConfirmDialog from '@/components/ConfirmDialog';
 
 type Tab = 'private' | 'groups' | 'salons';
 
-interface RawMessage {
-  id: string;
-  sender_id: string;
-  receiver_id: string;
-  content: string;
-  attachment_url: string | null;
-  attachment_type: 'audio' | 'image' | null;
-  created_at: string;
-}
-
 interface PrivatePair {
   key: string;
   a: string;
   b: string;
+  nameA: string | null;
+  nameB: string | null;
   last: string;
   lastAt: string;
   count: number;
@@ -58,15 +50,18 @@ type ActiveThread =
   | { kind: 'group'; id: string; name: string }
   | { kind: 'salon'; id: string };
 
-// Vue « activité récente » plutôt que tout l'historique : on remonte les N
-// derniers messages privés pour reconstituer la liste des conversations.
-const RECENT_MESSAGES_LIMIT = 3000;
+// Liste paginée calculée en base (owner_conversation_index, migration 082) :
+// une ligne par paire de membres, recherche par nom côté serveur.
+const PAGE_SIZE = 50;
 
 export default function AdminConversationsPanel() {
   const { t } = useTranslation();
   const [tab, setTab] = useState<Tab>('private');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [pairs, setPairs] = useState<PrivatePair[]>([]);
   const [groups, setGroups] = useState<GroupRow[]>([]);
   const [names, setNames] = useState<Record<string, ProfileLite>>({});
@@ -91,51 +86,67 @@ export default function AdminConversationsPanel() {
     });
   }, []);
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    const [{ data: msgs }, { data: grp }] = await Promise.all([
-      supabase
-        .from('messages')
-        .select('id, sender_id, receiver_id, content, attachment_url, attachment_type, created_at')
-        .order('created_at', { ascending: false })
-        .limit(RECENT_MESSAGES_LIMIT),
-      supabase.from('chat_groups').select('id, name, emoji').order('created_at', { ascending: false }),
-    ]);
-
-    const byPair = new Map<string, PrivatePair>();
-    const ids = new Set<string>();
-    (msgs as RawMessage[] | null || []).forEach(m => {
-      ids.add(m.sender_id);
-      ids.add(m.receiver_id);
-      const [a, b] = [m.sender_id, m.receiver_id].sort();
-      const key = `${a}__${b}`;
-      const existing = byPair.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        // messages triés du plus récent au plus ancien -> le 1er vu est le dernier
-        byPair.set(key, {
-          key, a, b, count: 1,
-          last: m.attachment_type ? `[${m.attachment_type}]` : m.content,
-          lastAt: m.created_at,
-        });
-      }
+  const fetchPairs = useCallback(async (query: string, before: string | null): Promise<PrivatePair[] | null> => {
+    const { data, error } = await supabase.rpc('owner_conversation_index', {
+      search: query || null, max_rows: PAGE_SIZE, before,
     });
+    if (error) return null;
+    return (data ?? []).map(r => ({
+      key: `${r.user_a}__${r.user_b}`,
+      a: r.user_a,
+      b: r.user_b,
+      nameA: r.name_a,
+      nameB: r.name_b,
+      last: r.last_attachment_type ? `[${r.last_attachment_type}]` : r.last_content,
+      lastAt: r.last_at,
+      count: r.message_count,
+    }));
+  }, []);
 
-    setPairs(Array.from(byPair.values()).sort((x, y) => y.lastAt.localeCompare(x.lastAt)));
-    setGroups((grp as GroupRow[] | null) || []);
-    await mergeNames(Array.from(ids));
-    setLoading(false);
-  }, [mergeNames]);
+  // Groupes : peu nombreux, chargés une fois et filtrés côté client.
+  useEffect(() => {
+    supabase.from('chat_groups').select('id, name, emoji').order('created_at', { ascending: false })
+      .then(({ data }) => setGroups((data as GroupRow[] | null) || []));
+  }, []);
 
-  useEffect(() => { load(); }, [load]);
+  // Conversations privées : rechargées (avec anti-rebond) à chaque recherche.
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    const handle = setTimeout(async () => {
+      const rows = await fetchPairs(search.trim(), null);
+      if (cancelled) return;
+      setLoadError(rows === null);
+      setPairs(rows ?? []);
+      setHasMore((rows?.length ?? 0) === PAGE_SIZE);
+      setLoading(false);
+    }, search.trim() ? 300 : 0);
+    return () => { cancelled = true; clearTimeout(handle); };
+  }, [search, fetchPairs]);
 
-  const filteredPairs = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return pairs;
-    return pairs.filter(p =>
-      nameOf(p.a).toLowerCase().includes(q) || nameOf(p.b).toLowerCase().includes(q));
-  }, [pairs, search, nameOf]);
+  const loadMore = async () => {
+    const last = pairs[pairs.length - 1];
+    if (!last) return;
+    setLoadingMore(true);
+    const rows = await fetchPairs(search.trim(), last.lastAt);
+    setLoadingMore(false);
+    if (!rows) { setLoadError(true); return; }
+    setPairs(prev => [...prev, ...rows]);
+    setHasMore(rows.length === PAGE_SIZE);
+  };
+
+  const pairName = (name: string | null) => name || t('admin.defaultUser');
+
+  const openPair = (p: PrivatePair) => {
+    // Noms déjà connus par la liste : le lecteur les affiche tout de suite.
+    setNames(prev => ({
+      ...prev,
+      [p.a]: prev[p.a] ?? { user_id: p.a, name: p.nameA, photo_url: null, is_banned: false },
+      [p.b]: prev[p.b] ?? { user_id: p.b, name: p.nameB, photo_url: null, is_banned: false },
+    }));
+    mergeNames([p.a, p.b]);
+    setActive({ kind: 'private', a: p.a, b: p.b });
+  };
 
   const filteredGroups = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -201,19 +212,21 @@ export default function AdminConversationsPanel() {
       {loading ? (
         <div className="space-y-3">{[1, 2, 3].map(i => <div key={i} className="h-16 rounded-2xl bg-muted animate-pulse" />)}</div>
       ) : tab === 'private' ? (
-        filteredPairs.length === 0 ? (
+        loadError ? (
+          <p role="alert" className="text-center text-sm text-destructive py-10" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.convLoadError')}</p>
+        ) : pairs.length === 0 ? (
           <p className="text-center text-sm text-muted-foreground py-10" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.convNoResults')}</p>
         ) : (
           <div className="space-y-2">
-            {filteredPairs.map(p => (
-              <button key={p.key} onClick={() => setActive({ kind: 'private', a: p.a, b: p.b })}
+            {pairs.map(p => (
+              <button key={p.key} onClick={() => openPair(p)}
                 className="card-premium p-4 w-full text-left flex items-center gap-3">
                 <div className="h-10 w-10 rounded-full bg-ocean-light flex items-center justify-center flex-shrink-0 text-primary/60 font-display">
-                  {avatarFallbackInitial(nameOf(p.a))}
+                  {avatarFallbackInitial(pairName(p.nameA))}
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="text-sm font-medium truncate" style={{ fontFamily: 'Jost, sans-serif' }}>
-                    {nameOf(p.a)} <span className="text-muted-foreground">↔</span> {nameOf(p.b)}
+                    {pairName(p.nameA)} <span className="text-muted-foreground">↔</span> {pairName(p.nameB)}
                   </h3>
                   <p className="text-xs text-muted-foreground truncate" style={{ fontFamily: 'Jost, sans-serif' }}>{p.last}</p>
                 </div>
@@ -222,6 +235,13 @@ export default function AdminConversationsPanel() {
                 </span>
               </button>
             ))}
+            {hasMore && (
+              <button onClick={loadMore} disabled={loadingMore}
+                className="w-full rounded-xl py-3 text-sm font-medium border border-border hover:bg-secondary disabled:opacity-60"
+                style={{ fontFamily: 'Jost, sans-serif' }}>
+                {loadingMore ? t('admin.convLoadingMore') : t('admin.convLoadMore')}
+              </button>
+            )}
           </div>
         )
       ) : tab === 'groups' ? (

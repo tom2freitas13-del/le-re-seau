@@ -1023,6 +1023,9 @@
     "convDeleted": "Message supprimé.",
     "convBan": "Bannir {{name}}",
     "convUnban": "Débannir {{name}}",
+    "convLoadError": "Impossible de charger les conversations.",
+    "convLoadMore": "Charger plus",
+    "convLoadingMore": "Chargement…",
     "zones": {
       "title": "Zones",
       "subtitle": "Une zone est une communauté locale composée de communes. Les membres d'une zone ouverte voient ses contenus ; les autres restent sur la zone par défaut.",

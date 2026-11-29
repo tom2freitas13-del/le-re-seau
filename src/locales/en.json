@@ -1023,6 +1023,9 @@
     "convDeleted": "Message deleted.",
     "convBan": "Ban {{name}}",
     "convUnban": "Unban {{name}}",
+    "convLoadError": "Could not load conversations.",
+    "convLoadMore": "Load more",
+    "convLoadingMore": "Loading…",
     "zones": {
       "title": "Zones",
       "subtitle": "A zone is a local community made of towns. Members of an open zone see its content; everyone else stays on the default zone.",
