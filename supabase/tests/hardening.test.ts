@@ -7,6 +7,7 @@ import { freshDatabase, asUser, createUser } from './db';
 // déclencher via l'API (/rest/v1/rpc/...), sinon n'importe qui pourrait par
 // exemple spammer tous les membres de notifications push.
 const CRON_ONLY = [
+  'trigger_engagement_reminder',
   'send_weekly_digest',
   'send_activity_reminders',
   'send_profile_completion_nudges',
@@ -77,6 +78,22 @@ describe('API surface hardening', () => {
         and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
     expect(rows).toHaveLength(0);
   }, 120_000);
+
+  it('scheduled jobs carry no credentials in their command', async () => {
+    const { rows } = await db.query<{ jobname: string; command: string }>(`select jobname, command from cron.job`);
+    expect(rows.map(r => r.jobname)).toContain('engagement-reminder-job');
+    for (const r of rows) expect(r.command).not.toMatch(/Bearer|eyJ|sb_secret_/);
+  });
+
+  it('the engagement reminder sends the shared secret, not a key', async () => {
+    await db.exec(`truncate net.http_requests`);
+    await db.query(`select public.trigger_engagement_reminder()`);
+    const { rows } = await db.query<{ url: string; headers: Record<string, string> }>(`select url, headers from net.http_requests`);
+    expect(rows).toHaveLength(1);
+    expect(rows[0].url).toMatch(/send-engagement-reminder$/);
+    expect(rows[0].headers['x-webhook-secret']).toBe('test-secret');
+    expect(rows[0].headers.Authorization).toBeUndefined();
+  });
 
   it('security-relevant trigger functions pin their search_path', async () => {
     const { rows } = await db.query<{ proname: string; config: string[] | null }>(`
