@@ -63,6 +63,21 @@ describe('API surface hardening', () => {
     expect(points).toHaveLength(1);
   });
 
+  it('still holds when migrations are applied in production order (078 before 076)', async () => {
+    const prodOrder = (files: string[]) => {
+      const hardening = files.find(f => f.startsWith('078_'))!;
+      const rest = files.filter(f => f !== hardening);
+      rest.splice(rest.findIndex(f => f.startsWith('076_')), 0, hardening);
+      return rest;
+    };
+    const prod = await freshDatabase(prodOrder);
+    const { rows } = await prod.query(`
+      select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+      where n.nspname = 'public' and p.prorettype = 'trigger'::regtype
+        and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
+    expect(rows).toHaveLength(0);
+  }, 120_000);
+
   it('security-relevant trigger functions pin their search_path', async () => {
     const { rows } = await db.query<{ proname: string; config: string[] | null }>(`
       select proname, proconfig as config from pg_proc

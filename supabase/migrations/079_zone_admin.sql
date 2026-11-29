@@ -168,3 +168,24 @@ revoke execute on function public.admin_add_zone_communes(uuid, jsonb, boolean) 
 grant execute on function public.admin_zone_overview() to authenticated;
 grant execute on function public.admin_zone_demand(int) to authenticated;
 grant execute on function public.admin_add_zone_communes(uuid, jsonb, boolean) to authenticated;
+
+-- ----------------------------------------------------------------------------
+-- 5. Fonctions de trigger créées après 078 (076, 079) : retirées de l'API
+-- ----------------------------------------------------------------------------
+-- En production, 078 a été appliquée avant 076 : on refait la même
+-- révocation ici pour que l'état final ne dépende pas de l'ordre d'application.
+do $$
+declare
+  f record;
+begin
+  for f in
+    select p.oid::regprocedure as sig
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public'
+      and p.prorettype = 'trigger'::regtype
+  loop
+    execute format('revoke execute on function %s from public, anon, authenticated', f.sig);
+  end loop;
+end;
+$$;

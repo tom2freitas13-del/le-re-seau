@@ -13,11 +13,15 @@ export function migrationFiles(): string[] {
   return readdirSync(MIGRATIONS_DIR).filter(f => f.endsWith('.sql')).sort();
 }
 
-/** Fresh in-memory Postgres with every migration applied, in order. */
-export async function freshDatabase(): Promise<PGlite> {
+/**
+ * Fresh in-memory Postgres with every migration applied, in order.
+ * `order` lets a test replay them in the order they were really applied in
+ * production when it differs from the file order.
+ */
+export async function freshDatabase(order: (files: string[]) => string[] = f => f): Promise<PGlite> {
   const db = new PGlite();
   await db.exec(readFileSync(STUBS, 'utf8'));
-  for (const file of migrationFiles()) {
+  for (const file of order(migrationFiles())) {
     const sql = readFileSync(join(MIGRATIONS_DIR, file), 'utf8').replace(PLATFORM_EXTENSIONS, '');
     try {
       await db.exec(sql);
