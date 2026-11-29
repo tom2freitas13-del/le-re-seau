@@ -801,14 +801,6 @@
     "markAvailable": "Mark as available again",
     "updateError": "Couldn't update this ad."
   },
-  "jobCategories": {
-    "jardinage": "Gardening",
-    "bricolage": "Handyman",
-    "garde": "Sitting",
-    "livraison": "Delivery",
-    "menage": "Cleaning",
-    "autre": "Other"
-  },
   "mapView": {
     "title": "Map",
     "activityCount_one": "{{count}} activity on the island",

@@ -801,14 +801,6 @@
     "markAvailable": "Marquer comme à nouveau disponible",
     "updateError": "Impossible de mettre à jour cette annonce."
   },
-  "jobCategories": {
-    "jardinage": "Jardinage",
-    "bricolage": "Bricolage",
-    "garde": "Garde",
-    "livraison": "Livraison",
-    "menage": "Ménage",
-    "autre": "Autre"
-  },
   "mapView": {
     "title": "Carte",
     "activityCount_one": "{{count}} activité sur l'île",
