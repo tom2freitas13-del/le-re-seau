@@ -33,6 +33,7 @@ interface Activity {
   max_participants: number | null;
   photo_url: string | null;
   group_id: string | null;
+  zone_id: string;
 }
 
 interface PoiHighlight {
@@ -86,7 +87,7 @@ const CATEGORY_STYLE: Record<string, { bg: string; emoji: string; defaultPhoto: 
 
 export default function Activities() {
   const { t, i18n } = useTranslation();
-  const { user, isAdmin, zone } = useAuth();
+  const { user, zone, canModerate } = useAuth();
   const { isBlocked } = useBlockedUsers();
   const navigate = useNavigate();
   const { id: sharedActivityId } = useParams<{ id?: string }>();
@@ -480,7 +481,7 @@ export default function Activities() {
             {visibleActivities.map(activity => {
               const cat = ACTIVITY_CATEGORIES.find(c => c.value === activity.category);
               const isMine = activity.author_id === user?.id;
-              const canDelete = isMine || isAdmin;
+              const canDelete = isMine || canModerate(activity.zone_id);
               const joined = myParticipations.has(activity.id);
               const style = CATEGORY_STYLE[activity.category || 'autre'];
               return (

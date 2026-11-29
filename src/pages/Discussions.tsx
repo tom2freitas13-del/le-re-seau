@@ -740,7 +740,9 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
 // ─────────────────────────────────────────────────────────────
 function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void }) {
   const { t } = useTranslation();
-  const { user, isAdmin, zone } = useAuth();
+  const { user, zone, canModerate } = useAuth();
+  // Les messages affichés sont ceux de la zone courante.
+  const isAdmin = canModerate(zone?.id);
   useTimeTick();
   const [messages, setMessages] = useState<SalonMessage[]>([]);
   const [senderNames, setSenderNames] = useState<Record<string, string>>({});
@@ -1093,7 +1095,8 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
 // ─────────────────────────────────────────────────────────────
 function ForumView({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
-  const { user, isAdmin, zone } = useAuth();
+  const { user, zone, canModerate } = useAuth();
+  const isAdmin = canModerate(zone?.id);
   useTimeTick();
   const [posts, setPosts] = useState<ForumPost[]>([]);
   const [authorNames, setAuthorNames] = useState<Record<string, string>>({});
@@ -1440,7 +1443,9 @@ function ForumView({ onBack }: { onBack: () => void }) {
 
 function CommentsPanel({ postId, onCommentAdded }: { postId: string; onCommentAdded: () => void }) {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, zone, canModerate } = useAuth();
+  // Commentaires d'un post du forum de la zone courante.
+  const isAdmin = canModerate(zone?.id);
   useTimeTick();
   const [comments, setComments] = useState<{ id: string; content: string; author_id: string; created_at: string }[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});

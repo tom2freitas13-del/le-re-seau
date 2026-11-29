@@ -20,6 +20,13 @@ interface AuthContextType {
   // défaut). Null tant qu'elle n'est pas chargée.
   zone: Zone | null;
   refreshZone: () => Promise<void>;
+  // Zones dont l'utilisateur est modérateur (nommé par un admin, migration 080).
+  moderatedZoneIds: string[];
+  isModerator: boolean;
+  // Peut supprimer les contenus publics / traiter les signalements de cette
+  // zone : admin, ou modérateur de la zone. Simple aide d'affichage : la RLS
+  // reste la vraie barrière.
+  canModerate: (zoneId: string | null | undefined) => boolean;
   signOut: () => Promise<void>;
 }
 
@@ -32,6 +39,9 @@ const AuthContext = createContext<AuthContextType>({
   isOwner: false,
   zone: null,
   refreshZone: async () => {},
+  moderatedZoneIds: [],
+  isModerator: false,
+  canModerate: () => false,
   signOut: async () => {},
 });
 
@@ -45,6 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isBanned, setIsBanned] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
   const [zone, setZone] = useState<Zone | null>(null);
+  const [moderatedZoneIds, setModeratedZoneIds] = useState<string[]>([]);
 
   const refreshZone = useCallback(async () => {
     const { data, error } = await supabase.rpc('my_zone');
@@ -83,9 +94,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // prenait effet qu'au rechargement complet de la page — l'écran de blocage
   // ne s'affichait pas tant que la personne gardait l'appli ouverte.
   useEffect(() => {
-    if (!user) { setIsAdmin(false); setIsBanned(false); setIsOwner(false); return; }
+    if (!user) { setIsAdmin(false); setIsBanned(false); setIsOwner(false); setModeratedZoneIds([]); return; }
 
     let cancelled = false;
+
+    const refreshModeration = async () => {
+      const { data } = await supabase.from('zone_moderators').select('zone_id').eq('user_id', user.id);
+      if (cancelled) return;
+      const ids = (data ?? []).map(r => r.zone_id).sort();
+      setModeratedZoneIds(prev => (prev.join() === ids.join() ? prev : ids));
+    };
 
     const refreshFlags = async () => {
       const { data } = await supabase.from('profiles').select('is_admin, is_banned, is_owner').eq('user_id', user.id).single();
@@ -93,7 +111,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsAdmin(!!data?.is_admin);
       setIsBanned(!!data?.is_banned);
       setIsOwner(!!data?.is_owner);
+      refreshModeration();
     };
+
+    refreshModeration();
 
     // Premier chargement : les drapeaux + la langue du compte.
     supabase.from('profiles').select('is_admin, is_banned, is_owner, language').eq('user_id', user.id).single().then(({ data }) => {
@@ -128,8 +149,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   };
 
+  // Un membre banni perd ses droits de modération (même règle qu'en base).
+  const isModerator = !isBanned && moderatedZoneIds.length > 0;
+  const canModerate = useCallback(
+    (zoneId: string | null | undefined) => isAdmin || (!isBanned && !!zoneId && moderatedZoneIds.includes(zoneId)),
+    [isAdmin, isBanned, moderatedZoneIds],
+  );
+
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, isBanned, isOwner, zone, refreshZone, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, isAdmin, isBanned, isOwner, zone, refreshZone, moderatedZoneIds, isModerator, canModerate, signOut }}>
       {children}
     </AuthContext.Provider>
   );

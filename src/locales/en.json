@@ -950,6 +950,7 @@
   "admin": {
     "title": "Moderation",
     "subtitle": "Admins-only area",
+    "subtitleModerator": "Reports in your zone",
     "filterPending": "Pending",
     "filterReviewed": "Reviewed",
     "filterDismissed": "Dismissed",
@@ -1114,7 +1115,20 @@
       "deleteConfirm": "Permanently delete \"{{name}}\"? Its towns will be released and its members will go back to the default zone.",
       "deleted": "Zone \"{{name}}\" deleted.",
       "deleteHasContent": "This zone already has content: put it on the waitlist instead.",
-      "deleteError": "Could not delete the zone."
+      "deleteError": "Could not delete the zone.",
+      "moderatorsTitle": "Moderators",
+      "moderatorsHint": "They handle this zone's reports and can remove its public content. They can neither ban a member nor read private messages.",
+      "moderatorsEmpty": "No moderators: only admins moderate this zone.",
+      "moderatorSearchLabel": "Appoint a moderator",
+      "moderatorSearchPlaceholder": "Member name…",
+      "noMemberFound": "No member found.",
+      "moderatorAdded": "{{name}} now moderates this zone.",
+      "moderatorAddError": "Could not appoint this moderator.",
+      "moderatorRemove": "Remove {{name}}",
+      "moderatorRemoveConfirm": "Remove {{name}}'s moderation rights for this zone?",
+      "moderatorRemoveLabel": "Remove",
+      "moderatorRemoved": "{{name}} no longer moderates this zone.",
+      "moderatorRemoveError": "Could not remove this moderator."
     }
   },
   "reportModal": {

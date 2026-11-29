@@ -477,6 +477,8 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
         </div>
       </section>
 
+      <ZoneModerators zoneId={zone.id} />
+
       {/* Suppression */}
       {!zone.is_default && (
         <section className="rounded-2xl border border-destructive/30 p-5 space-y-2" aria-labelledby="zone-danger">
@@ -519,5 +521,144 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
         />
       )}
     </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Modérateurs d'une zone (nommés par un admin, migration 080)
+// ─────────────────────────────────────────────────────────────
+type ZoneModerator = Database['public']['Functions']['admin_zone_moderators']['Returns'][number];
+type MemberHit = { user_id: string; name: string | null; commune_name: string | null };
+
+function ZoneModerators({ zoneId }: { zoneId: string }) {
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const [moderators, setModerators] = useState<ZoneModerator[] | null>(null);
+  const [query, setQuery] = useState('');
+  const [hits, setHits] = useState<MemberHit[] | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [adding, setAdding] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<ZoneModerator | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const load = useCallback(async () => {
+    const { data } = await supabase.rpc('admin_zone_moderators', { zid: zoneId });
+    setModerators(data ?? []);
+  }, [zoneId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) { setHits(null); setSearching(false); return; }
+    let cancelled = false;
+    setSearching(true);
+    const handle = setTimeout(async () => {
+      const { data } = await supabase.from('profiles')
+        .select('user_id, name, commune_name')
+        .ilike('name', `${q.replace(/[%_]/g, '')}%`)
+        .not('name', 'is', null)
+        .limit(8);
+      if (cancelled) return;
+      setHits(data ?? []);
+      setSearching(false);
+    }, 250);
+    return () => { cancelled = true; clearTimeout(handle); };
+  }, [query]);
+
+  const add = async (member: MemberHit) => {
+    if (!user) return;
+    setAdding(member.user_id);
+    const { error } = await supabase.from('zone_moderators').insert({ zone_id: zoneId, user_id: member.user_id, created_by: user.id });
+    setAdding(null);
+    if (error) { toast.error(t('admin.zones.moderatorAddError')); return; }
+    toast.success(t('admin.zones.moderatorAdded', { name: member.name ?? t('admin.defaultUser') }));
+    setQuery('');
+    load();
+  };
+
+  const remove = async () => {
+    if (!removing) return;
+    setBusy(true);
+    const { error } = await supabase.from('zone_moderators').delete().eq('zone_id', zoneId).eq('user_id', removing.user_id);
+    setBusy(false);
+    const name = removing.name ?? t('admin.defaultUser');
+    setRemoving(null);
+    if (error) { toast.error(t('admin.zones.moderatorRemoveError')); return; }
+    toast.success(t('admin.zones.moderatorRemoved', { name }));
+    load();
+  };
+
+  const moderatorIds = new Set((moderators ?? []).map(m => m.user_id));
+  const candidates = (hits ?? []).filter(h => !moderatorIds.has(h.user_id));
+
+  return (
+    <section className="card-premium p-5 space-y-3" aria-labelledby="zone-moderators">
+      <div>
+        <h4 id="zone-moderators" className="text-sm font-semibold" style={font}>{t('admin.zones.moderatorsTitle')}</h4>
+        <p className="text-xs text-muted-foreground mt-1" style={{ ...font, lineHeight: 1.5 }}>{t('admin.zones.moderatorsHint')}</p>
+      </div>
+
+      {moderators === null ? (
+        <div className="h-10 rounded-xl bg-muted animate-pulse" />
+      ) : moderators.length === 0 ? (
+        <p className="text-sm text-muted-foreground" style={font}>{t('admin.zones.moderatorsEmpty')}</p>
+      ) : (
+        <ul className="divide-y divide-border/60">
+          {moderators.map(m => (
+            <li key={m.user_id} className="flex items-center gap-2 py-2 text-sm" style={font}>
+              <span className="flex-1 min-w-0 truncate">
+                {m.name ?? t('admin.defaultUser')}
+                {m.is_banned && <span className="ml-2 pill bg-destructive/10 text-destructive text-[10px]">{t('admin.banned')}</span>}
+              </span>
+              <button onClick={() => setRemoving(m)} aria-label={t('admin.zones.moderatorRemove', { name: m.name ?? t('admin.defaultUser') })}
+                className="h-8 w-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-destructive hover:bg-secondary">
+                <X className="h-4 w-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      <div className="pt-3 border-t border-border/60 space-y-2">
+        <label htmlFor={`mod-search-${zoneId}`} className="text-sm font-medium block" style={font}>{t('admin.zones.moderatorSearchLabel')}</label>
+        <div className="relative">
+          <input id={`mod-search-${zoneId}`} value={query} onChange={e => setQuery(e.target.value)}
+            placeholder={t('admin.zones.moderatorSearchPlaceholder')} className={inputClass} style={font} />
+          {searching && <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground animate-spin" aria-hidden="true" />}
+        </div>
+        {hits && !searching && (
+          candidates.length === 0 ? (
+            <p className="text-sm text-muted-foreground px-1" style={font}>{t('admin.zones.noMemberFound')}</p>
+          ) : (
+            <ul className="rounded-xl border border-border/60 divide-y divide-border/60 overflow-hidden">
+              {candidates.map(h => (
+                <li key={h.user_id}>
+                  <button type="button" onClick={() => add(h)} disabled={adding !== null}
+                    className="w-full flex items-center gap-2 px-3 py-2.5 text-left text-sm hover:bg-secondary disabled:opacity-60 focus-visible:outline-none focus-visible:bg-secondary"
+                    style={font}>
+                    <span className="flex-1 min-w-0 truncate">{h.name}</span>
+                    {h.commune_name && <span className="text-xs text-muted-foreground flex-shrink-0">{h.commune_name}</span>}
+                    {adding === h.user_id
+                      ? <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" aria-hidden="true" />
+                      : <Plus className="h-4 w-4 text-primary flex-shrink-0" aria-hidden="true" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )
+        )}
+      </div>
+
+      {removing && (
+        <ConfirmDialog
+          message={t('admin.zones.moderatorRemoveConfirm', { name: removing.name ?? t('admin.defaultUser') })}
+          confirmLabel={t('admin.zones.moderatorRemoveLabel')}
+          confirming={busy}
+          onCancel={() => setRemoving(null)}
+          onConfirm={remove}
+        />
+      )}
+    </section>
   );
 }

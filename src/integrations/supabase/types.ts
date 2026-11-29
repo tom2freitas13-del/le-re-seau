@@ -59,6 +59,22 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['zones']['Insert']>;
         Relationships: [];
       };
+      zone_moderators: {
+        Row: {
+          zone_id: string;
+          user_id: string;
+          created_by: string | null;
+          created_at: string;
+        };
+        Insert: {
+          zone_id: string;
+          user_id: string;
+          created_by?: string | null;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['zone_moderators']['Insert']>;
+        Relationships: [];
+      };
       zone_communes: {
         Row: {
           commune_code: string;
@@ -883,6 +899,10 @@ export interface Database {
           id: string; slug: string; name: string; status: 'open' | 'waitlist'; is_default: boolean;
           latitude: number; longitude: number; default_zoom: number; commune_count: number; member_count: number;
         }[];
+      };
+      admin_zone_moderators: {
+        Args: { zid: string };
+        Returns: { user_id: string; name: string | null; photo_url: string | null; is_banned: boolean; created_at: string }[];
       };
       admin_zone_demand: {
         Args: { max_rows?: number };

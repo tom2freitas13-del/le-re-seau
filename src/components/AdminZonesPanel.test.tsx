@@ -4,36 +4,15 @@ import i18n from '@/lib/i18n';
 import AdminZonesPanel from './AdminZonesPanel';
 import type { Commune } from '@/lib/communes';
 
-// ── Faux client Supabase : enregistre les appels, renvoie des réponses par clé ──
-type Call = { kind: 'rpc' | 'from'; name: string; op: string; args: unknown[] };
-const calls: Call[] = [];
-let responses: Record<string, { data: unknown; error: unknown }> = {};
+import { sharedSupabaseMock as sb } from '@/test/supabaseMock';
 
-function from(table: string) {
-  let op = 'select';
-  const chain: Record<string, unknown> = {};
-  const record = (method: string) => (...args: unknown[]) => {
-    if (['insert', 'update', 'delete'].includes(method)) op = method;
-    calls.push({ kind: 'from', name: table, op: method, args });
-    return chain;
-  };
-  for (const m of ['select', 'insert', 'update', 'delete', 'eq', 'in', 'order', 'single']) chain[m] = record(m);
-  chain.then = (resolve: (v: unknown) => void) => resolve(responses[`${table}:${op}`] ?? { data: [], error: null });
-  return chain;
-}
-
-vi.mock('@/integrations/supabase/client', () => ({
-  supabase: {
-    from: (table: string) => from(table),
-    rpc: (name: string, args?: unknown) => {
-      calls.push({ kind: 'rpc', name, op: 'rpc', args: [args] });
-      return Promise.resolve(responses[`rpc:${name}`] ?? { data: [], error: null });
-    },
-  },
+vi.mock('@/integrations/supabase/client', async () => ({
+  supabase: (await import('@/test/supabaseMock')).sharedSupabaseMock.client,
 }));
+const calls = sb.calls;
 
 const refreshZone = vi.fn();
-vi.mock('@/lib/auth-context', () => ({ useAuth: () => ({ refreshZone }) }));
+vi.mock('@/lib/auth-context', () => ({ useAuth: () => ({ refreshZone, user: { id: 'admin-id' } }) }));
 
 const toast = { success: vi.fn(), error: vi.fn(), info: vi.fn() };
 vi.mock('sonner', () => ({ toast: { success: (...a: unknown[]) => toast.success(...a), error: (...a: unknown[]) => toast.error(...a), info: (...a: unknown[]) => toast.info(...a) } }));
@@ -50,12 +29,12 @@ const LYON = { id: 'z-lyon', slug: 'lyon', name: 'Lyon', status: 'waitlist', is_
 
 beforeEach(async () => {
   await i18n.changeLanguage('fr');
-  calls.length = 0;
+  sb.reset();
   vi.clearAllMocks();
-  responses = {
+  Object.assign(sb.responses, {
     'rpc:admin_zone_overview': { data: [RE, LYON], error: null },
     'rpc:admin_zone_demand': { data: [{ commune_code: '44109', commune_name: 'Nantes', department_code: '44', waitlist_zone: null, member_count: 5 }], error: null },
-  };
+  });
 });
 
 describe('AdminZonesPanel', () => {
@@ -71,17 +50,17 @@ describe('AdminZonesPanel', () => {
   });
 
   it('shows a retry action when loading fails', async () => {
-    responses['rpc:admin_zone_overview'] = { data: null, error: { message: 'boom' } };
+    sb.responses['rpc:admin_zone_overview'] = { data: null, error: { message: 'boom' } };
     render(<AdminZonesPanel />);
     expect(await screen.findByText('Impossible de charger les zones.')).toBeInTheDocument();
-    responses['rpc:admin_zone_overview'] = { data: [RE], error: null };
+    sb.responses['rpc:admin_zone_overview'] = { data: [RE], error: null };
     fireEvent.click(screen.getByRole('button', { name: 'Réessayer' }));
     expect(await screen.findByText('Île de Ré')).toBeInTheDocument();
   });
 
   it('creates a waitlisted zone with a generated identifier and its starting communes', async () => {
-    responses['zones:insert'] = { data: { id: 'z-new' }, error: null };
-    responses['rpc:admin_add_zone_communes'] = { data: [{ added: 1, moved: 0, skipped: 0 }], error: null };
+    sb.responses['zones:insert'] = { data: { id: 'z-new' }, error: null };
+    sb.responses['rpc:admin_add_zone_communes'] = { data: [{ added: 1, moved: 0, skipped: 0 }], error: null };
     render(<AdminZonesPanel />);
     fireEvent.click(await screen.findByRole('button', { name: /Nouvelle zone/ }));
 
@@ -108,7 +87,7 @@ describe('AdminZonesPanel', () => {
   });
 
   it('reports an identifier already in use', async () => {
-    responses['zones:insert'] = { data: null, error: { code: '23505' } };
+    sb.responses['zones:insert'] = { data: null, error: { code: '23505' } };
     render(<AdminZonesPanel />);
     fireEvent.click(await screen.findByRole('button', { name: /Nouvelle zone/ }));
     fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Lyon' } });
@@ -121,7 +100,7 @@ describe('AdminZonesPanel', () => {
   });
 
   it('refuses to open a zone without communes', async () => {
-    responses['zone_communes:select'] = { data: [], error: null };
+    sb.responses['zone_communes:select'] = { data: [], error: null };
     render(<AdminZonesPanel />);
     fireEvent.click(await screen.findByText('Lyon'));
     fireEvent.click(await screen.findByRole('button', { name: 'Ouverte', pressed: false }));
@@ -131,8 +110,8 @@ describe('AdminZonesPanel', () => {
   });
 
   it('asks for confirmation before opening a zone, then saves it', async () => {
-    responses['zone_communes:select'] = { data: [{ commune_code: '69123', zone_id: 'z-lyon', name: 'Lyon', department_code: '69', latitude: 45.76, longitude: 4.84 }], error: null };
-    responses['zones:update'] = { data: null, error: null };
+    sb.responses['zone_communes:select'] = { data: [{ commune_code: '69123', zone_id: 'z-lyon', name: 'Lyon', department_code: '69', latitude: 45.76, longitude: 4.84 }], error: null };
+    sb.responses['zones:update'] = { data: null, error: null };
     render(<AdminZonesPanel />);
     fireEvent.click(await screen.findByText('Lyon'));
     expect(await screen.findByText('Lyon (69)')).toBeInTheDocument();
@@ -145,8 +124,34 @@ describe('AdminZonesPanel', () => {
     expect(refreshZone).toHaveBeenCalled();
   });
 
+  it('appoints a zone moderator found by name, then removes them after confirmation', async () => {
+    sb.responses['zone_communes:select'] = { data: [], error: null };
+    sb.responses['rpc:admin_zone_moderators'] = { data: [], error: null };
+    sb.responses['profiles:select'] = { data: [{ user_id: 'u-julie', name: 'Julie', commune_name: 'Lyon' }], error: null };
+    sb.responses['zone_moderators:insert'] = { data: null, error: null };
+    render(<AdminZonesPanel />);
+    fireEvent.click(await screen.findByText('Lyon'));
+    expect(await screen.findByText('Aucun modérateur : seuls les admins modèrent cette zone.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Nommer un modérateur'), { target: { value: 'Ju' } });
+    sb.responses['rpc:admin_zone_moderators'] = { data: [{ user_id: 'u-julie', name: 'Julie', photo_url: null, is_banned: false, created_at: '' }], error: null };
+    fireEvent.click(await screen.findByRole('button', { name: /Julie/ }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Julie modère maintenant cette zone.'));
+    expect(calls.find(c => c.name === 'zone_moderators' && c.op === 'insert')?.args[0])
+      .toEqual({ zone_id: 'z-lyon', user_id: 'u-julie', created_by: 'admin-id' });
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Retirer Julie' }));
+    expect(screen.getByText('Retirer à Julie ses droits de modération sur cette zone ?')).toBeInTheDocument();
+    sb.responses['zone_moderators:delete'] = { data: null, error: null };
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer' }));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Julie ne modère plus cette zone.'));
+    const del = calls.filter(c => c.name === 'zone_moderators');
+    expect(del.some(c => c.op === 'delete')).toBe(true);
+    expect(del.filter(c => c.op === 'eq').map(c => c.args)).toEqual(expect.arrayContaining([['zone_id', 'z-lyon'], ['user_id', 'u-julie']]));
+  });
+
   it('locks the status of the default zone and hides its deletion', async () => {
-    responses['zone_communes:select'] = { data: [], error: null };
+    sb.responses['zone_communes:select'] = { data: [], error: null };
     render(<AdminZonesPanel />);
     fireEvent.click(await screen.findByText('Île de Ré'));
     expect(await screen.findByText('La zone par défaut reste toujours ouverte.')).toBeInTheDocument();

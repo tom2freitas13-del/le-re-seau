@@ -29,7 +29,8 @@ interface Person { user_id: string; name: string | null; photo_url: string | nul
 
 export default function HomeFeed() {
   const { t } = useTranslation();
-  const { user, isAdmin, zone } = useAuth();
+  const { user, zone, canModerate } = useAuth();
+  const isAdmin = canModerate(zone?.id);
   const { isBlocked } = useBlockedUsers();
   const navigate = useNavigate();
   const [posts, setPosts] = useState<FeedPost[]>([]);

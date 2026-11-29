@@ -950,6 +950,7 @@
   "admin": {
     "title": "Modération",
     "subtitle": "Espace réservé aux admins",
+    "subtitleModerator": "Signalements de ta zone",
     "filterPending": "À traiter",
     "filterReviewed": "Traités",
     "filterDismissed": "Classés",
@@ -1114,7 +1115,20 @@
       "deleteConfirm": "Supprimer définitivement « {{name}} » ? Ses communes seront libérées et ses membres reviendront sur la zone par défaut.",
       "deleted": "Zone « {{name}} » supprimée.",
       "deleteHasContent": "Cette zone contient déjà des contenus : mets-la plutôt en liste d'attente.",
-      "deleteError": "Impossible de supprimer la zone."
+      "deleteError": "Impossible de supprimer la zone.",
+      "moderatorsTitle": "Modérateurs",
+      "moderatorsHint": "Ils traitent les signalements de cette zone et peuvent retirer ses contenus publics. Ils ne peuvent ni bannir un membre, ni lire les messages privés.",
+      "moderatorsEmpty": "Aucun modérateur : seuls les admins modèrent cette zone.",
+      "moderatorSearchLabel": "Nommer un modérateur",
+      "moderatorSearchPlaceholder": "Nom du membre…",
+      "noMemberFound": "Aucun membre trouvé.",
+      "moderatorAdded": "{{name}} modère maintenant cette zone.",
+      "moderatorAddError": "Impossible de nommer ce modérateur.",
+      "moderatorRemove": "Retirer {{name}}",
+      "moderatorRemoveConfirm": "Retirer à {{name}} ses droits de modération sur cette zone ?",
+      "moderatorRemoveLabel": "Retirer",
+      "moderatorRemoved": "{{name}} ne modère plus cette zone.",
+      "moderatorRemoveError": "Impossible de retirer ce modérateur."
     }
   },
   "reportModal": {
