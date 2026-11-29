@@ -350,6 +350,10 @@ as $$
     and not public.is_blocked_between(p.user_id, author);
 $$;
 
+-- Usage interne (triggers de notification) uniquement : la liste des membres
+-- d'une zone ayant activé les notifications ne doit pas être lisible via l'API.
+revoke execute on function public.zone_push_recipients(uuid, uuid) from public, anon, authenticated;
+
 create or replace function public.notify_all_new_salon_message()
 returns trigger
 language plpgsql

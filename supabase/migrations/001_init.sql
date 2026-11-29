@@ -421,7 +421,8 @@ create table if not exists public.blocked_users (
   blocker_id uuid not null references auth.users(id) on delete cascade,
   blocked_id uuid not null references auth.users(id) on delete cascade,
   created_at timestamptz not null default now(),
-  unique (blocker_id, blocked_id)
+  unique (blocker_id, blocked_id),
+  check (blocker_id <> blocked_id)
 );
 
 alter table public.blocked_users enable row level security;
