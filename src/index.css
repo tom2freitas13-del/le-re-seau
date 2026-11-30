@@ -202,6 +202,6 @@
 
 .safe-area-bottom { padding-bottom: max(env(safe-area-inset-bottom, 0px), 0px); }
 
-::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: hsl(42 20% 80%); border-radius: 2px; }

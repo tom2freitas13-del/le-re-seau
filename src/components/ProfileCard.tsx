@@ -176,7 +176,7 @@ export default function ProfileCard({ profile, matchScore, totalPoints }: Profil
         {/* Rangée du haut : statut à gauche, menu + match empilés à droite (BUG FIX : ils se chevauchaient avant) */}
         <div className="absolute top-3 left-3 right-3 flex items-start justify-between gap-1.5 z-10">
           {status ? (
-            <div className={`flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium glass max-w-[68%] ${status.color}`}
+            <div className={`flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-medium glass min-w-0 ${status.color}`}
               style={{ fontFamily: 'Jost, sans-serif' }}>
               <div className={`h-1.5 w-1.5 rounded-full ${status.dot} flex-shrink-0`} />
               <span className="truncate">{t(`statusLabels.${profile.status}`)}</span>
@@ -220,9 +220,12 @@ export default function ProfileCard({ profile, matchScore, totalPoints }: Profil
         </div>
 
         {/* Name on photo */}
-        <div className="absolute bottom-0 left-0 right-0 p-4">
-          <h3 className="font-display text-2xl font-semibold text-white flex flex-wrap items-center gap-2" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.4)' }}>
-            {profile.name || t('profileCard.anonymous')}{profile.age ? `, ${profile.age}` : ''}
+        <div className="absolute bottom-0 left-0 right-0 px-3 pb-2 sm:p-4">
+          <h3 className="font-display text-xl sm:text-2xl font-semibold text-white flex items-center gap-1.5" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.4)' }}>
+            <span className="flex min-w-0">
+              <span className="truncate">{profile.name || t('profileCard.anonymous')}</span>
+              {profile.age ? <span className="flex-shrink-0">, {profile.age}</span> : null}
+            </span>
             {online && (
               <span className="inline-flex h-2.5 w-2.5 rounded-full bg-green-400 ring-2 ring-white/80 flex-shrink-0" title={t('profileCard.online')} />
             )}
