@@ -28,7 +28,7 @@
     "messageTimeOnDate": "{{date}}"
   },
   "statusOptions": {
-    "resident": "J'habite sur l'île",
+    "resident": "J'habite ici",
     "frequent": "Je viens souvent",
     "vacation": "Je suis en vacances"
   },
@@ -81,7 +81,7 @@
     "bateau": { "label": "Nautisme", "desc": "Sorties, équipages, régates" },
     "emploi": { "label": "Services", "desc": "Coups de main, petits boulots" },
     "famille": { "label": "Familles", "desc": "Activités enfants, gardiennage" },
-    "general": { "label": "Général", "desc": "Discussions libres entre îliens" }
+    "general": { "label": "Général", "desc": "Discussions libres entre voisins" }
   },
   "activityCategories": {
     "plage": "Plage",
@@ -120,7 +120,7 @@
     "emptyDesc": "Les nouveaux messages, publications et réactions apparaîtront ici."
   },
   "auth": {
-    "welcomeBack": "Bon retour sur l'île 🌊",
+    "welcomeBack": "Bon retour parmi nous 🌊",
     "joinCommunity": "Rejoignez la communauté 🏖️",
     "continueWithGoogle": "Continuer avec Google",
     "redirecting": "Redirection...",
@@ -179,9 +179,13 @@
     "googleAccountNote": "Ton compte est connecté via Google : il n'y a pas de mot de passe à gérer ici, c'est Google qui s'en occupe."
   },
   "welcome": {
+    "communeTitle": "Où veux-tu rencontrer du monde ?",
+    "communeDesc": "Choisis la commune où tu vis ou passes du temps : ta maison, ta résidence secondaire, tes vacances…",
+    "communeOpen": "C'est parti : tu fais partie de la communauté « {{zone}} ».",
+    "communeWaiting": "Ce coin n'est pas encore ouvert : tu es sur la liste d'attente. En attendant, tu vois la communauté « {{shown}} ».",
     "eyebrow": "C'est officiel, tu es des nôtres",
     "title": "Bienvenue sur",
-    "subtitle": "Le réseau de ceux qui vivent et aiment l'Île de Ré. Ici, tout part d'une envie simple : se retrouver en vrai.",
+    "subtitle": "Le réseau des gens du coin. Ici, tout part d'une envie simple : se retrouver en vrai.",
     "statMembers": "membres",
     "statActivities": "sorties à venir",
     "statActivitiesTotal": "sorties organisées",
@@ -193,21 +197,21 @@
     "step1Desc": "Une photo, tes centres d'intérêt (surf, apéro, vélo…), et on te présente les membres qui te ressemblent — avec un % d'affinité calculé pour toi.",
     "step2Title": "Rejoins une sortie, ou lance la tienne",
     "step2Desc": "Chaque activité a son groupe de discussion intégré : tu t'inscris, tu discutes, vous vous retrouvez. C'est aussi simple que ça.",
-    "step3Title": "Explore l'île",
-    "step3Desc": "La carte regroupe les sorties des membres et les vrais spots de l'île : plages, surf, bars, itinéraires vélo. Plus les salons de discussion et les petites annonces.",
-    "notADatingApp": "Le Ré-seau n'est pas une appli de rencontre : c'est un réseau d'entraide et de sorties entre voisins, sans publicité, réservé à l'île.",
+    "step3Title": "Explore ton coin",
+    "step3Desc": "La carte regroupe les sorties des membres et les bons spots autour de toi. Plus les salons de discussion et les petites annonces.",
+    "notADatingApp": "Le Ré-seau n'est pas une appli de rencontre : c'est un réseau d'entraide et de sorties entre voisins, sans publicité.",
     "ctaProfile": "Créer mon profil",
     "ctaExplore": "Je préfère d'abord jeter un œil aux sorties"
   },
   "todayOnIsland": {
-    "title": "Aujourd'hui sur l'île",
+    "title": "Aujourd'hui près de chez toi",
     "onlineNow_one": "{{count}} personne en ligne maintenant",
     "onlineNow_other": "{{count}} personnes en ligne maintenant",
     "activitiesToday_one": "{{count}} activité aujourd'hui",
     "activitiesToday_other": "{{count}} activités aujourd'hui",
     "noActivities": "Aucune activité prévue aujourd'hui.",
     "goodDeals": "Bons plans récents",
-    "viewMap": "Voir sur la carte de l'île"
+    "viewMap": "Voir sur la carte"
   },
   "home": {
     "badgeIsland": "🌊 Île de Ré",
@@ -243,7 +247,7 @@
     "featureDiscussionsDesc": "Des salons thématiques et un forum pour s'entraider et partager.",
     "featureJobsTitle": "Services locaux",
     "featureJobsDesc": "Trouver ou proposer des coups de main et petits boulots sur l'île.",
-    "referralBannerTitle": "Invite un ami sur l'île 🏝️",
+    "referralBannerTitle": "Invite un ami 🌊",
     "referralBannerSubtitle": "Il rejoint Le Ré-seau grâce à toi ? +15 points direct !",
     "referralBannerCta": "Partager",
     "socialContactTitle": "Des questions ? Suivez-nous sur Instagram",
@@ -295,8 +299,19 @@
     "services": "Services",
     "servicesDesc": "Offres et demandes d'entraide entre voisins"
   },
+  "waitlist": {
+    "title": "{{place}} : bientôt ouvert",
+    "body": "Ta communauté n'est pas encore ouverte. En attendant, tu vois les contenus de « {{shown}} ».",
+    "countZone_one": "Tu es la première personne à l'attendre.",
+    "countZone_other": "{{count}} personnes l'attendent déjà.",
+    "countDepartment_one": "Tu es la première personne inscrite dans le {{department}}.",
+    "countDepartment_other": "{{count}} personnes déjà inscrites dans le {{department}}.",
+    "invite": "Inviter des gens du coin",
+    "changeCommune": "Changer de commune",
+    "shareText": "Rejoins-moi sur Le Ré-seau pour ouvrir la communauté de {{commune}} !"
+  },
   "communePicker": {
-    "label": "Commune de résidence",
+    "label": "Commune",
     "placeholder": "Nom de ta commune ou code postal",
     "useMyLocation": "Utiliser ma position",
     "locating": "Localisation…",
@@ -309,7 +324,7 @@
     "privacyNote": "Seule ta commune est enregistrée, jamais ta position exacte."
   },
   "locationPicker": {
-    "defaultPlaceholder": "Rechercher un lieu sur l'île..."
+    "defaultPlaceholder": "Rechercher un lieu..."
   },
   "blockedUsers": {
     "blockError": "Impossible de bloquer cet utilisateur.",
@@ -777,7 +792,7 @@
   },
   "jobs": {
     "title": "Services",
-    "subtitle": "Entraide locale sur l'île",
+    "subtitle": "Entraide locale près de chez toi",
     "publish": "Publier",
     "searchPlaceholder": "Rechercher...",
     "offers": "💼 Offres ({{count}})",
@@ -803,8 +818,8 @@
   },
   "mapView": {
     "title": "Carte",
-    "activityCount_one": "{{count}} activité sur l'île",
-    "activityCount_other": "{{count}} activités sur l'île",
+    "activityCount_one": "{{count}} activité près de chez toi",
+    "activityCount_other": "{{count}} activités près de chez toi",
     "viewList": "Voir la liste",
     "all": "Toutes",
     "loadingMap": "Chargement de la carte...",
@@ -814,7 +829,7 @@
     "createAria": "Créer une activité",
     "activity": "Activité",
     "viewActivity": "Voir l'activité",
-    "togglePois": "Afficher/masquer les spots connus de l'île"
+    "togglePois": "Afficher/masquer les spots connus"
   },
   "userReviews": {
     "title": "Avis des membres",
@@ -913,7 +928,7 @@
   },
   "activities": {
     "title": "Activités",
-    "subtitle": "Sorties organisées sur l'île",
+    "subtitle": "Sorties organisées près de chez toi",
     "viewOnMap": "Voir sur la carte",
     "create": "Créer",
     "upcomingTab": "À venir",
@@ -1192,11 +1207,11 @@
     "age": "Âge",
     "ageMinError": "L'âge minimum est {{min}} ans.",
     "ageMaxError": "L'âge maximum est {{max}} ans.",
-    "bioPlaceholder": "Une petite bio... Qui êtes-vous sur l'île ?",
+    "bioPlaceholder": "Une petite bio... Qui êtes-vous ?",
     "socialNetworks": "Réseaux sociaux",
     "instagramPlaceholder": "Votre pseudo Instagram",
     "linkedinPlaceholder": "Votre pseudo LinkedIn",
-    "myStatus": "Mon statut sur l'île",
+    "myStatus": "Mon lien avec le coin",
     "availability": "Disponibilité",
     "interests": "Centres d'intérêt",
     "interestsDesc": "Sélectionnez vos activités — elles servent à vous proposer des profils compatibles.",
@@ -1210,7 +1225,7 @@
     "availableNowDisabled": "Statut désactivé.",
     "availableNowError": "Impossible de mettre à jour ton statut.",
     "cityTitle": "Ma commune",
-    "cityDesc": "Reçois une notification quand une activité est créée près de chez toi.",
+    "cityDesc": "Là où tu vis ou passes du temps (maison, résidence secondaire, vacances). Elle détermine ta communauté et les activités dont tu es prévenu·e.",
     "radiusTitle": "Rayon « près de chez moi »",
     "radiusOption": "{{km}} km",
     "saving": "Sauvegarde...",

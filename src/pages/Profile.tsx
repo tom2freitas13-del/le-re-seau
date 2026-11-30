@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils';
 import { STATUS_OPTIONS, AVAILABILITY_OPTIONS, INTEREST_OPTIONS, MIN_AGE, MAX_AGE } from '@/lib/constants';
 import CommunePicker from '@/components/CommunePicker';
 import type { Commune } from '@/lib/communes';
+import { communeFromProfile, communeToProfileColumns } from '@/lib/profileLocation';
 import { usePendingReportsCount } from '@/lib/usePendingReportsCount';
 
 const BIO_MAX = 300;
@@ -58,9 +59,7 @@ export default function Profile() {
       setBio(data.bio || '');
       setStatus(data.status || '');
       setAvailability(data.availability || '');
-      setCommune(data.commune_code && data.commune_name && data.department_code && data.latitude != null && data.longitude != null
-        ? { code: data.commune_code, name: data.commune_name, departmentCode: data.department_code, latitude: data.latitude, longitude: data.longitude, postcodes: [] }
-        : null);
+      setCommune(communeFromProfile(data));
       setRadiusKm(data.search_radius_km ?? 25);
       setInterests(data.interests || []);
       setPhotoUrl(data.photo_url);
@@ -139,14 +138,7 @@ export default function Profile() {
       photo_url: photoUrl,
       status: (status || null) as 'resident' | 'frequent' | 'vacation' | null,
       availability: (availability || null) as 'weekend' | 'week' | 'summer' | 'year' | null,
-      // La base recalcule la zone et, pour une commune d'une zone, reprend
-      // ses coordonnées officielles (voir 076_geo_zones.sql).
-      commune_code: commune?.code ?? null,
-      commune_name: commune?.name ?? null,
-      department_code: commune?.departmentCode ?? null,
-      latitude: commune?.latitude ?? null,
-      longitude: commune?.longitude ?? null,
-      city: commune?.name ?? null,
+      ...communeToProfileColumns(commune),
       search_radius_km: radiusKm,
       interests,
       instagram: instagram.trim() || null,

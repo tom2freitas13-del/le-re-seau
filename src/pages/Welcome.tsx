@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { usePresence } from '@/lib/presence-context';
 import { localDateKey } from '@/lib/dates';
+import CommuneStep from '@/components/CommuneStep';
 import { Waves, UserRound, CalendarHeart, Map, ArrowRight, Sparkles } from 'lucide-react';
 
 // Premier écran vu juste après l'inscription : preuve de vie immédiate
@@ -112,6 +113,10 @@ export default function Welcome() {
             )}
           </div>
         </div>
+      </div>
+
+      <div className="mx-auto max-w-lg px-4 pt-8">
+        <CommuneStep />
       </div>
 
       {/* ── Comment ça marche, en 3 étapes ── */}

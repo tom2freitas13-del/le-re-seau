@@ -28,7 +28,7 @@
     "messageTimeOnDate": "{{date}}"
   },
   "statusOptions": {
-    "resident": "I live on the island",
+    "resident": "I live here",
     "frequent": "I come often",
     "vacation": "I'm on vacation"
   },
@@ -81,7 +81,7 @@
     "bateau": { "label": "Boating", "desc": "Outings, crews, races" },
     "emploi": { "label": "Services", "desc": "A helping hand, odd jobs" },
     "famille": { "label": "Families", "desc": "Kids activities, childcare" },
-    "general": { "label": "General", "desc": "Free-flowing chat among islanders" }
+    "general": { "label": "General", "desc": "Free-flowing chat among neighbours" }
   },
   "activityCategories": {
     "plage": "Beach",
@@ -120,7 +120,7 @@
     "emptyDesc": "New messages, posts and reactions will show up here."
   },
   "auth": {
-    "welcomeBack": "Welcome back to the island 🌊",
+    "welcomeBack": "Welcome back 🌊",
     "joinCommunity": "Join the community 🏖️",
     "continueWithGoogle": "Continue with Google",
     "redirecting": "Redirecting...",
@@ -179,9 +179,13 @@
     "googleAccountNote": "Your account is connected via Google: there's no password to manage here, Google handles it."
   },
   "welcome": {
+    "communeTitle": "Where do you want to meet people?",
+    "communeDesc": "Pick the town where you live or spend time: your home, second home, holidays…",
+    "communeOpen": "You're in: you are part of the \"{{zone}}\" community.",
+    "communeWaiting": "This area isn't open yet: you are on the waitlist. Meanwhile, you see the \"{{shown}}\" community.",
     "eyebrow": "It's official, you're one of us",
     "title": "Welcome to",
-    "subtitle": "The network of people who live on and love Île de Ré. Everything here starts from one simple idea: meeting up for real.",
+    "subtitle": "The network of people around you. Everything here starts from one simple idea: meeting up for real.",
     "statMembers": "members",
     "statActivities": "upcoming outings",
     "statActivitiesTotal": "outings organized",
@@ -193,21 +197,21 @@
     "step1Desc": "A photo, your interests (surf, drinks, cycling…), and we introduce you to members like you — with a compatibility % computed just for you.",
     "step2Title": "Join an outing, or start your own",
     "step2Desc": "Every activity comes with its own group chat: you sign up, you talk, you meet up. It's that simple.",
-    "step3Title": "Explore the island",
-    "step3Desc": "The map gathers members' outings and the island's real spots: beaches, surf, bars, bike routes. Plus discussion rooms and classified ads.",
-    "notADatingApp": "Le Ré-seau is not a dating app: it's a neighbourly network for outings and mutual help, ad-free, island-only.",
+    "step3Title": "Explore your area",
+    "step3Desc": "The map gathers members' outings and the good spots around you. Plus discussion rooms and classified ads.",
+    "notADatingApp": "Le Ré-seau is not a dating app: it's an ad-free neighbourly network for outings and mutual help.",
     "ctaProfile": "Create my profile",
     "ctaExplore": "I'd rather browse the outings first"
   },
   "todayOnIsland": {
-    "title": "Today on the island",
+    "title": "Today near you",
     "onlineNow_one": "{{count}} person online now",
     "onlineNow_other": "{{count}} people online now",
     "activitiesToday_one": "{{count}} activity today",
     "activitiesToday_other": "{{count}} activities today",
     "noActivities": "No activity planned today.",
     "goodDeals": "Recent good deals",
-    "viewMap": "View on the island map"
+    "viewMap": "View on the map"
   },
   "home": {
     "badgeIsland": "🌊 Île de Ré",
@@ -243,7 +247,7 @@
     "featureDiscussionsDesc": "Themed chat rooms and a forum to help each other and share.",
     "featureJobsTitle": "Local services",
     "featureJobsDesc": "Find or offer a helping hand and small jobs on the island.",
-    "referralBannerTitle": "Invite a friend to the island 🏝️",
+    "referralBannerTitle": "Invite a friend 🌊",
     "referralBannerSubtitle": "They join Le Ré-seau thanks to you? +15 points instantly!",
     "referralBannerCta": "Share",
     "socialContactTitle": "Questions? Follow us on Instagram",
@@ -295,8 +299,19 @@
     "services": "Services",
     "servicesDesc": "Offers and requests for help between neighbours"
   },
+  "waitlist": {
+    "title": "{{place}}: opening soon",
+    "body": "Your community isn't open yet. Meanwhile, you see content from \"{{shown}}\".",
+    "countZone_one": "You are the first person waiting for it.",
+    "countZone_other": "{{count}} people are already waiting for it.",
+    "countDepartment_one": "You are the first person registered in department {{department}}.",
+    "countDepartment_other": "{{count}} people already registered in department {{department}}.",
+    "invite": "Invite people nearby",
+    "changeCommune": "Change town",
+    "shareText": "Join me on Le Ré-seau to open the {{commune}} community!"
+  },
   "communePicker": {
-    "label": "Town of residence",
+    "label": "Town",
     "placeholder": "Town name or postcode",
     "useMyLocation": "Use my location",
     "locating": "Locating…",
@@ -309,7 +324,7 @@
     "privacyNote": "Only your town is saved, never your exact position."
   },
   "locationPicker": {
-    "defaultPlaceholder": "Search for a place on the island..."
+    "defaultPlaceholder": "Search for a place..."
   },
   "blockedUsers": {
     "blockError": "Couldn't block this user.",
@@ -777,7 +792,7 @@
   },
   "jobs": {
     "title": "Services",
-    "subtitle": "Local help on the island",
+    "subtitle": "Local help near you",
     "publish": "Post",
     "searchPlaceholder": "Search...",
     "offers": "💼 Offers ({{count}})",
@@ -803,8 +818,8 @@
   },
   "mapView": {
     "title": "Map",
-    "activityCount_one": "{{count}} activity on the island",
-    "activityCount_other": "{{count}} activities on the island",
+    "activityCount_one": "{{count}} activity near you",
+    "activityCount_other": "{{count}} activities near you",
     "viewList": "View list",
     "all": "All",
     "loadingMap": "Loading map...",
@@ -814,7 +829,7 @@
     "createAria": "Create an activity",
     "activity": "Activity",
     "viewActivity": "View activity",
-    "togglePois": "Show/hide the island's known spots"
+    "togglePois": "Show/hide known spots"
   },
   "userReviews": {
     "title": "Member reviews",
@@ -913,7 +928,7 @@
   },
   "activities": {
     "title": "Activities",
-    "subtitle": "Outings organised on the island",
+    "subtitle": "Outings organised near you",
     "viewOnMap": "View on map",
     "create": "Create",
     "upcomingTab": "Upcoming",
@@ -1192,11 +1207,11 @@
     "age": "Age",
     "ageMinError": "Minimum age is {{min}}.",
     "ageMaxError": "Maximum age is {{max}}.",
-    "bioPlaceholder": "A short bio... Who are you on the island?",
+    "bioPlaceholder": "A short bio... Who are you?",
     "socialNetworks": "Social networks",
     "instagramPlaceholder": "Your Instagram handle",
     "linkedinPlaceholder": "Your LinkedIn handle",
-    "myStatus": "My status on the island",
+    "myStatus": "My connection to the area",
     "availability": "Availability",
     "availableNowTitle": "Available now",
     "availableNowDesc": "Let others know you're up for a coffee, a session, or just a chat, for the next 2h.",
@@ -1208,7 +1223,7 @@
     "availableNowDisabled": "Status turned off.",
     "availableNowError": "Couldn't update your status.",
     "cityTitle": "My town",
-    "cityDesc": "Get notified when an activity is created near you.",
+    "cityDesc": "Where you live or spend time (home, second home, holidays). It sets your community and which activities you hear about.",
     "radiusTitle": "\"Near me\" radius",
     "radiusOption": "{{km}} km",
     "interests": "Interests",

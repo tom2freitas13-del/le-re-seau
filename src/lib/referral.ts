@@ -19,3 +19,13 @@ export function clearStoredReferralCode(): void {
 export function buildReferralLink(userId: string): string {
   return `${window.location.origin}/?ref=${userId}`;
 }
+
+/** Shares the referral link (native sheet, else clipboard). */
+export async function shareReferralLink(userId: string, text: string): Promise<'shared' | 'copied' | 'cancelled' | 'failed'> {
+  const url = buildReferralLink(userId);
+  const shareData = { title: 'Le Ré-seau', text, url };
+  if (navigator.share && navigator.canShare?.(shareData)) {
+    try { await navigator.share(shareData); return 'shared'; } catch { return 'cancelled'; }
+  }
+  try { await navigator.clipboard.writeText(url); return 'copied'; } catch { return 'failed'; }
+}

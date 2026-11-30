@@ -9,6 +9,7 @@ import { usePresence } from '@/lib/presence-context';
 import BottomNav from '@/components/BottomNav';
 import HomeFeed from '@/components/HomeFeed';
 import TodayOnIsland from '@/components/TodayOnIsland';
+import ZoneWaitlistBanner from '@/components/ZoneWaitlistBanner';
 import ReferralBanner from '@/components/ReferralBanner';
 import SocialContactBanner from '@/components/SocialContactBanner';
 import { CITY_CONTENT } from '@/lib/cityContent';
@@ -170,7 +171,8 @@ export default function Index() {
 
       {/* ── AUJOURD'HUI SUR L'ÎLE (météo, activités du jour, bons plans) ── */}
       {user && (
-        <div className="px-4 pt-8 max-w-lg mx-auto">
+        <div className="px-4 pt-8 max-w-lg mx-auto space-y-4">
+          <ZoneWaitlistBanner />
           <TodayOnIsland />
         </div>
       )}

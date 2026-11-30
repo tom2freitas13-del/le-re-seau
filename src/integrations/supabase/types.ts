@@ -885,6 +885,13 @@ export interface Database {
         Args: { uid: string };
         Returns: boolean;
       };
+      my_zone_status: {
+        Args: Record<string, never>;
+        Returns: {
+          commune_name: string | null; department_code: string | null; zone_name: string | null;
+          zone_status: 'open' | 'waitlist' | null; shown_zone_name: string | null; waiting_count: number;
+        }[];
+      };
       my_zone: {
         Args: Record<string, never>;
         Returns: Database['public']['Tables']['zones']['Row'][];
