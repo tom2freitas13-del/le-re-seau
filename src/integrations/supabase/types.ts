@@ -104,6 +104,7 @@ export interface Database {
           subject_b: string | null;
           group_id: string | null;
           salon: string | null;
+          report_id: string | null;
           created_at: string;
         };
         Insert: {
@@ -114,6 +115,7 @@ export interface Database {
           subject_b?: string | null;
           group_id?: string | null;
           salon?: string | null;
+          report_id?: string | null;
           created_at?: string;
         };
         Update: Partial<Database['public']['Tables']['moderation_access_log']['Insert']>;
@@ -907,11 +909,14 @@ export interface Database {
           latitude: number; longitude: number; default_zoom: number; commune_count: number; member_count: number;
         }[];
       };
-      owner_conversation_index: {
-        Args: { search?: string | null; max_rows?: number; before?: string | null };
+      owner_reported_conversations: {
+        Args: Record<string, never>;
         Returns: {
-          user_a: string; user_b: string; name_a: string | null; name_b: string | null;
-          last_at: string; message_count: number;
+          report_id: string; scope: 'private_conversation' | 'group_conversation';
+          reporter_id: string; reporter_name: string | null;
+          reported_id: string | null; reported_name: string | null;
+          group_id: string | null; group_name: string | null;
+          reason: string; details: string | null; reported_at: string;
         }[];
       };
       admin_zone_moderators: {

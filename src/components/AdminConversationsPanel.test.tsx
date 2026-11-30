@@ -8,61 +8,50 @@ vi.mock('@/integrations/supabase/client', async () => ({
   supabase: (await import('@/test/supabaseMock')).sharedSupabaseMock.client,
 }));
 
-const pair = (i: number) => ({
-  user_a: `a${i}`, user_b: `b${i}`, name_a: `Alice${i}`, name_b: `Bob${i}`,
-  last_at: `2026-11-${String(28 - (i % 28)).padStart(2, '0')}T10:00:00Z`, message_count: i + 1,
-});
+const PRIVATE = {
+  report_id: 'r1', scope: 'private_conversation', reporter_id: 'a1', reporter_name: 'Alice', reported_id: 'b1', reported_name: 'Bob',
+  group_id: null, group_name: null, reason: 'harcelement', details: 'Il insiste', reported_at: '2026-11-28T10:00:00Z',
+};
+const GROUP = {
+  report_id: 'r2', scope: 'group_conversation', reporter_id: 'a1', reporter_name: 'Alice', reported_id: 'c1', reported_name: 'Chloé',
+  group_id: 'g1', group_name: 'Surf', reason: 'spam', details: null, reported_at: '2026-11-29T10:00:00Z',
+};
 
 const rpcCalls = (name: string) => sb.calls.filter(c => c.kind === 'rpc' && c.name === name).map(c => c.args[0] as Record<string, unknown>);
 
 beforeEach(async () => {
   await i18n.changeLanguage('fr');
   sb.reset();
-  sb.responses['rpc:owner_conversation_index'] = { data: [pair(1), pair(2)], error: null };
+  sb.responses['rpc:owner_reported_conversations'] = { data: [PRIVATE, GROUP], error: null };
 });
 
 describe('AdminConversationsPanel', () => {
-  it('lists private conversations computed server-side', async () => {
+  it('lists only reported conversations, with the report that opens them', async () => {
     render(<AdminConversationsPanel />);
-    expect(await screen.findByText(/Alice1 /)).toBeInTheDocument();
-    expect(screen.getByText('2 messages')).toBeInTheDocument();
-    expect(rpcCalls('owner_conversation_index')[0]).toEqual({ search: null, max_rows: 50, before: null });
-    expect(screen.queryByRole('button', { name: 'Charger plus' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Alice/, { selector: 'h3' })).toHaveTextContent('Alice ↔ Bob');
+    expect(screen.getByText('Surf')).toBeInTheDocument();
+    expect(screen.getByText(/Harcèlement/)).toBeInTheDocument();
+    expect(screen.getByText('« Il insiste »')).toBeInTheDocument();
+    expect(sb.calls.some(c => ['messages', 'chat_group_messages', 'chat_groups'].includes(c.name))).toBe(false);
   });
 
-  it('sends the search to the server', async () => {
+  it('says so when no private conversation is concerned by a report', async () => {
+    sb.responses['rpc:owner_reported_conversations'] = { data: [], error: null };
     render(<AdminConversationsPanel />);
-    await screen.findByText(/Alice1 /);
-    sb.responses['rpc:owner_conversation_index'] = { data: [pair(7)], error: null };
-    fireEvent.change(screen.getByPlaceholderText('Rechercher par nom…'), { target: { value: 'ali' } });
-    expect(await screen.findByText(/Alice7 /)).toBeInTheDocument();
-    expect(rpcCalls('owner_conversation_index').at(-1)).toEqual({ search: 'ali', max_rows: 50, before: null });
-  });
-
-  it('loads the next page from the date of the last conversation shown', async () => {
-    const full = Array.from({ length: 50 }, (_, i) => pair(i));
-    sb.responses['rpc:owner_conversation_index'] = { data: full, error: null };
-    render(<AdminConversationsPanel />);
-    const more = await screen.findByRole('button', { name: 'Charger plus' });
-    sb.responses['rpc:owner_conversation_index'] = { data: [pair(99)], error: null };
-    fireEvent.click(more);
-    expect(await screen.findByText(/Alice99 /)).toBeInTheDocument();
-    expect(rpcCalls('owner_conversation_index').at(-1)?.before).toBe(full[49].last_at);
-    expect(screen.queryByRole('button', { name: 'Charger plus' })).not.toBeInTheDocument();
+    expect(await screen.findByText(/Aucun signalement en cours/)).toBeInTheDocument();
   });
 
   it('shows an error instead of an empty list when loading fails', async () => {
-    sb.responses['rpc:owner_conversation_index'] = { data: null, error: { message: 'denied' } };
+    sb.responses['rpc:owner_reported_conversations'] = { data: null, error: { message: 'denied' } };
     render(<AdminConversationsPanel />);
     expect(await screen.findByRole('alert')).toHaveTextContent('Impossible de charger les conversations.');
   });
 
-  it('logs every conversation the owner opens', async () => {
+  it('logs the opening before reading a private conversation', async () => {
     sb.responses['messages:select'] = { data: [{ id: 'm1', sender_id: 'a1', content: 'coucou', attachment_url: null, attachment_type: null, created_at: '2026-11-28T10:00:00Z' }], error: null };
     render(<AdminConversationsPanel />);
-    fireEvent.click(await screen.findByText(/Alice1 /));
+    fireEvent.click(await screen.findByText(/Alice/, { selector: 'h3' }));
     expect(await screen.findByText('coucou')).toBeInTheDocument();
-    expect(screen.getByText('Alice1 ↔ Bob1')).toBeInTheDocument();
     const names = sb.calls.map(c => c.name);
     expect(names.indexOf('log_moderation_access')).toBeLessThan(names.indexOf('messages'));
     await waitFor(() => expect(rpcCalls('log_moderation_access')).toEqual([
@@ -70,11 +59,27 @@ describe('AdminConversationsPanel', () => {
     ]));
   });
 
-  it('shows nothing when the access cannot be logged', async () => {
-    sb.responses['rpc:log_moderation_access'] = { data: null, error: { message: 'down' } };
+  it('logs the opening of a reported group', async () => {
     render(<AdminConversationsPanel />);
-    fireEvent.click(await screen.findByText(/Alice1 /));
-    expect(await screen.findByRole('alert')).toHaveTextContent('Accès non journalisé');
+    fireEvent.click(await screen.findByText('Surf'));
+    await waitFor(() => expect(rpcCalls('log_moderation_access')).toEqual([
+      { p_scope: 'group_conversation', p_subject_a: null, p_subject_b: null, p_group_id: 'g1', p_salon: null },
+    ]));
+  });
+
+  it('shows nothing when the opening is refused or cannot be logged', async () => {
+    sb.responses['rpc:log_moderation_access'] = { data: null, error: { message: 'refused' } };
+    render(<AdminConversationsPanel />);
+    fireEvent.click(await screen.findByText(/Alice/, { selector: 'h3' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Conversation non ouverte');
     expect(sb.calls.some(c => c.name === 'messages')).toBe(false);
+  });
+
+  it('refreshes the list when going back, the report may have been handled meanwhile', async () => {
+    render(<AdminConversationsPanel />);
+    fireEvent.click(await screen.findByText('Surf'));
+    sb.responses['rpc:owner_reported_conversations'] = { data: [], error: null };
+    fireEvent.click(await screen.findByRole('button', { name: 'Retour' }));
+    expect(await screen.findByText(/Aucun signalement en cours/)).toBeInTheDocument();
   });
 });
