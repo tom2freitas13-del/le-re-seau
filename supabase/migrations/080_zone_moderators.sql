@@ -125,7 +125,8 @@ as $$
     when 'activity'      then (select zone_id from public.activities where id = tid)
     when 'job_offer'     then (select zone_id from public.job_offers where id = tid)
     when 'job_request'   then (select zone_id from public.job_requests where id = tid)
-    when 'profile'       then public.effective_zone_id(tid)
+    -- ProfileCard sends profiles.id, Chat sends the user id.
+    when 'profile'       then public.effective_zone_id((select p.user_id from public.profiles p where p.user_id = tid or p.id = tid limit 1))
     else null
   end;
 $$;

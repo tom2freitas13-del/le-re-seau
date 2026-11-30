@@ -111,6 +111,13 @@ describe('zone moderators', () => {
       expect((await report(outsider, 'message', msg, rodezMember)).zone_id).toBeNull();
     });
 
+    // ProfileCard sends profiles.id as the target, Chat sends the user id.
+    it('finds the zone of a reported member whichever id identifies the profile', async () => {
+      const profileId = (await one<{ id: string }>(`select id from public.profiles where user_id = $1`, [rodezMember])).id;
+      expect((await report(reMember, 'profile', profileId, rodezMember)).zone_id).toBe(rodez);
+      expect((await report(reMember, 'profile', rodezMember, rodezMember)).zone_id).toBe(rodez);
+    });
+
     it('moderators see and handle only the reports of their zone', async () => {
       const { rows } = await asMod(() => db.query<{ zone_id: string | null }>(`select zone_id from public.reports`));
       expect(rows.length).toBeGreaterThan(0);
