@@ -10,6 +10,8 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
+  // True until the roles below are known for the signed-in member.
+  rolesLoading: boolean;
   isAdmin: boolean;
   isBanned: boolean;
   // Exploitant unique du site (profiles.is_owner). Distinct de isAdmin :
@@ -34,6 +36,7 @@ const AuthContext = createContext<AuthContextType>({
   user: null,
   session: null,
   loading: true,
+  rolesLoading: true,
   isAdmin: false,
   isBanned: false,
   isOwner: false,
@@ -54,6 +57,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isBanned, setIsBanned] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  const [rolesKnownFor, setRolesKnownFor] = useState<string | null>(null);
   const [zone, setZone] = useState<Zone | null>(null);
   const [moderatedZoneIds, setModeratedZoneIds] = useState<string[]>([]);
 
@@ -114,10 +118,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       refreshModeration();
     };
 
-    refreshModeration();
-
     // Premier chargement : les drapeaux + la langue du compte.
-    supabase.from('profiles').select('is_admin, is_banned, is_owner, language').eq('user_id', user.id).single().then(({ data }) => {
+    const firstFlags = supabase.from('profiles').select('is_admin, is_banned, is_owner, language').eq('user_id', user.id).single().then(({ data }) => {
       if (cancelled) return;
       setIsAdmin(!!data?.is_admin);
       setIsBanned(!!data?.is_banned);
@@ -135,6 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     });
 
+    Promise.allSettled([refreshModeration(), firstFlags]).then(() => { if (!cancelled) setRolesKnownFor(user.id); });
+
     const onVisible = () => { if (document.visibilityState === 'visible') refreshFlags(); };
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', refreshFlags);
@@ -149,6 +153,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await supabase.auth.signOut();
   };
 
+  const rolesLoading = loading || (!!user && rolesKnownFor !== user.id);
+
   // Un membre banni perd ses droits de modération (même règle qu'en base).
   const isModerator = !isBanned && moderatedZoneIds.length > 0;
   const canModerate = useCallback(
@@ -157,7 +163,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, isAdmin, isBanned, isOwner, zone, refreshZone, moderatedZoneIds, isModerator, canModerate, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, rolesLoading, isAdmin, isBanned, isOwner, zone, refreshZone, moderatedZoneIds, isModerator, canModerate, signOut }}>
       {children}
     </AuthContext.Provider>
   );

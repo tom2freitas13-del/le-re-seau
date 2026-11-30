@@ -38,7 +38,7 @@ interface ProSearchResult {
  */
 export default function Admin() {
   const { t } = useTranslation();
-  const { user, isAdmin, isOwner, isModerator, loading: authLoading } = useAuth();
+  const { user, isAdmin, isOwner, isModerator, rolesLoading: authLoading } = useAuth();
   // Modérateur de zone (non admin) : uniquement les signalements de sa zone
   // (filtrés par la RLS, migration 080), sans bannissement ni autres sections.
   const canAccess = isAdmin || isModerator;

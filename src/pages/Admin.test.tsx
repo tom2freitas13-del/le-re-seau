@@ -9,7 +9,7 @@ vi.mock('@/integrations/supabase/client', async () => ({
   supabase: (await import('@/test/supabaseMock')).sharedSupabaseMock.client,
 }));
 
-const auth = { user: { id: 'me' }, isAdmin: false, isOwner: false, isModerator: true, loading: false };
+const auth = { user: { id: 'me' }, isAdmin: false, isOwner: false, isModerator: true, loading: false, rolesLoading: false };
 vi.mock('@/lib/auth-context', () => ({ useAuth: () => auth }));
 
 const navigate = vi.fn();
@@ -52,6 +52,18 @@ describe('Admin page for a zone moderator', () => {
 });
 
 describe('Admin page access', () => {
+  // Opening /admin directly (link of a report notification): the session is
+  // known before the roles.
+  it('does not send an admin away while their roles are still loading', async () => {
+    Object.assign(auth, { isAdmin: false, isOwner: false, isModerator: false, rolesLoading: true });
+    const { rerender } = renderAdmin();
+    expect(navigate).not.toHaveBeenCalled();
+    Object.assign(auth, { isAdmin: true, rolesLoading: false });
+    rerender(<MemoryRouter><Admin /></MemoryRouter>);
+    expect(await screen.findByText('Achetez maintenant !!!')).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it('sends members who are neither admin nor moderator back home', async () => {
     Object.assign(auth, { isAdmin: false, isOwner: false, isModerator: false });
     renderAdmin();
