@@ -45,7 +45,8 @@ export default function CityPage() {
 
   useSeo(
     cityData ? t('cityPage.metaTitle', { city: cityData.name }) : 'Le Ré-seau',
-    cityData ? t('cityPage.metaDescription', { tagline, city: cityData.name }) : ''
+    cityData ? t('cityPage.metaDescription', { tagline, city: cityData.name }) : '',
+    cityData ? `/ile-de-re/${cityData.slug}` : undefined,
   );
 
   if (!cityData) return <NotFound />;
