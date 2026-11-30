@@ -65,19 +65,28 @@ describe('API surface hardening', () => {
     expect(points).toHaveLength(1);
   });
 
-  it('still holds when migrations are applied in production order (078 before 076)', async () => {
-    const prodOrder = (files: string[]) => {
-      const hardening = files.find(f => f.startsWith('078_'))!;
-      const rest = files.filter(f => f !== hardening);
-      rest.splice(rest.findIndex(f => f.startsWith('076_')), 0, hardening);
+  it('production order (078 before 076, 083 before 080) gives the same functions and policies', async () => {
+    const moveBefore = (files: string[], moved: string, target: string) => {
+      const file = files.find(f => f.startsWith(moved))!;
+      const rest = files.filter(f => f !== file);
+      rest.splice(rest.findIndex(f => f.startsWith(target)), 0, file);
       return rest;
     };
-    const prod = await freshDatabase(prodOrder);
+    const prod = await freshDatabase(files => moveBefore(moveBefore(files, '078_', '076_'), '083_', '080_'));
     const { rows } = await prod.query(`
       select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'public' and p.prorettype = 'trigger'::regtype
         and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))`);
     expect(rows).toHaveLength(0);
+
+    const snapshot = async (d: PGlite) => ({
+      functions: (await d.query(`
+        select p.oid::regprocedure::text as fn, md5(p.prosrc) as body, p.prosecdef,
+               has_function_privilege('anon', p.oid, 'execute') as anon, has_function_privilege('authenticated', p.oid, 'execute') as auth
+        from pg_proc p where p.pronamespace = 'public'::regnamespace order by 1`)).rows,
+      policies: (await d.query(`select tablename, policyname, cmd, qual, with_check from pg_policies where schemaname = 'public' order by 1, 2, 3`)).rows,
+    });
+    expect(await snapshot(prod)).toEqual(await snapshot(db));
   }, 120_000);
 
   it('scheduled jobs carry no credentials in their command', async () => {
