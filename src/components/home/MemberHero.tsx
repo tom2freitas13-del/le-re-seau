@@ -6,8 +6,12 @@ import HeroBackground from './HeroBackground';
 
 const OVERLAY = 'linear-gradient(to bottom, rgba(10,30,42,0.1) 0%, rgba(10,30,42,0.2) 35%, rgba(10,30,42,0.8) 80%, rgba(8,24,34,0.95) 100%)';
 
-/** Top of the home page for members: short, their community comes first. */
-export default function MemberHero() {
+/**
+ * Top of the home page for members: short, their community comes first.
+ * `inOpenZone` is false for members on the waitlist: the zone they see
+ * meanwhile is not theirs (ZoneWaitlistBanner explains it).
+ */
+export default function MemberHero({ inOpenZone }: { inOpenZone: boolean }) {
   const { t } = useTranslation();
   const { zone } = useAuth();
   const { onlineCount } = usePresence();
@@ -17,7 +21,7 @@ export default function MemberHero() {
       <HeroBackground alt="" overlay={OVERLAY} />
       <div className="relative">
         <h1 className="font-display text-5xl md:text-6xl font-bold" style={{ letterSpacing: '-0.03em' }}>Le Ré-seau</h1>
-        {zone && (
+        {zone && inOpenZone && (
           <p className="mt-2 text-lg text-white/90" style={{ fontFamily: 'Jost, sans-serif' }}>{t('home.memberZone', { zone: zone.name })}</p>
         )}
         {onlineCount > 0 && (

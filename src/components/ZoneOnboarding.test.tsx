@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import i18n from '@/lib/i18n';
 import ZoneWaitlistBanner from './ZoneWaitlistBanner';
 import CommuneStep from './CommuneStep';
+import { useZoneStatus } from '@/lib/useZoneStatus';
 import { readPendingCommune, savePendingCommune } from '@/lib/pendingCommune';
 import { sharedSupabaseMock as sb } from '@/test/supabaseMock';
 
@@ -33,7 +34,8 @@ beforeEach(async () => {
 });
 
 describe('ZoneWaitlistBanner', () => {
-  const show = () => render(<MemoryRouter><ZoneWaitlistBanner /></MemoryRouter>);
+  const Banner = () => <ZoneWaitlistBanner {...useZoneStatus()} />;
+  const show = () => render(<MemoryRouter><Banner /></MemoryRouter>);
 
   it('tells a member without an open zone what they see meanwhile', async () => {
     status({});

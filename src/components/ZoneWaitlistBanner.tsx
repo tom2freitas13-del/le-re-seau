@@ -3,17 +3,16 @@ import { Link } from 'react-router-dom';
 import { Hourglass, Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
-import { useZoneStatus } from '@/lib/useZoneStatus';
+import type { ZoneStatus } from '@/lib/useZoneStatus';
 import { shareReferralLink } from '@/lib/referral';
 
 /**
  * Shown to members whose commune is in no open zone. Deliberately not a wall:
  * they keep seeing the default zone, and are told so.
  */
-export default function ZoneWaitlistBanner() {
+export default function ZoneWaitlistBanner({ status, isWaiting }: { status: ZoneStatus | null; isWaiting: boolean }) {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { status, isWaiting } = useZoneStatus();
   if (!user || !isWaiting || !status) return null;
 
   const share = async () => {

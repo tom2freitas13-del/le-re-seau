@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Users, Briefcase, MessageCircle, Calendar } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { useSeo } from '@/lib/useSeo';
+import { useZoneStatus } from '@/lib/useZoneStatus';
 import { supabase } from '@/integrations/supabase/client';
 import BottomNav from '@/components/BottomNav';
 import HomeFeed from '@/components/HomeFeed';
@@ -39,6 +40,7 @@ const FOOTER_LINKS = [
 export default function Index() {
   const { t } = useTranslation();
   const { user, loading } = useAuth();
+  const { status, isWaiting } = useZoneStatus();
   // Donnée réelle (vue `site_stats`), jamais une constante en dur.
   const [members, setMembers] = useState<number | null>(null);
 
@@ -51,12 +53,12 @@ export default function Index() {
 
   return (
     <div className={`min-h-screen bg-background ${user ? 'pb-20' : ''}`}>
-      {user ? <MemberHero /> : <VisitorHero loading={loading} />}
+      {user ? <MemberHero inOpenZone={status !== null && !isWaiting} /> : <VisitorHero loading={loading} />}
 
       {user && (
         <>
           <div className="px-4 pt-8 max-w-lg mx-auto space-y-4">
-            <ZoneWaitlistBanner />
+            <ZoneWaitlistBanner status={status} isWaiting={isWaiting} />
             <TodayOnIsland />
             {/* Parrainage mis en avant : le plus gros levier de points */}
             <ReferralBanner />

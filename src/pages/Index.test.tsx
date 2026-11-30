@@ -13,7 +13,6 @@ vi.mock('@/lib/auth-context', () => ({ useAuth: () => auth }));
 vi.mock('@/lib/presence-context', () => ({ usePresence: () => ({ onlineCount: 0 }) }));
 vi.mock('@/components/HomeFeed', () => ({ default: () => <div data-testid="HomeFeed" /> }));
 vi.mock('@/components/TodayOnIsland', () => ({ default: () => <div data-testid="TodayOnIsland" /> }));
-vi.mock('@/components/ZoneWaitlistBanner', () => ({ default: () => null }));
 vi.mock('@/components/ReferralBanner', () => ({ default: () => null }));
 vi.mock('@/components/BottomNav', () => ({ default: () => null }));
 
@@ -36,13 +35,27 @@ describe('home page', () => {
     expect(screen.getByRole('link', { name: 'Se connecter' })).toHaveAttribute('href', '/auth');
   });
 
-  it('shows members their own community instead of the visitor pitch', () => {
+  const zoneStatus = (zone_status: string | null) => {
+    sb.responses['rpc:my_zone_status'] = { data: [{ commune_name: 'Rodez', department_code: '12', zone_name: 'Rodez', zone_status, shown_zone_name: 'Île de Ré', waiting_count: 1 }], error: null };
+  };
+
+  it('shows members their own community instead of the visitor pitch', async () => {
     Object.assign(auth, { user: { id: 'me' }, zone: { id: 'z', name: 'Rodez' } });
+    zoneStatus('open');
     show();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Le Ré-seau');
-    expect(screen.getByText('Ta communauté : Rodez')).toBeInTheDocument();
+    expect(await screen.findByText('Ta communauté : Rodez')).toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(screen.getByTestId('TodayOnIsland')).toBeInTheDocument();
+  });
+
+  it('never calls the zone shown meanwhile "your community" to a member on the waitlist', async () => {
+    Object.assign(auth, { user: { id: 'me' }, zone: { id: 'z', name: 'Île de Ré' } });
+    zoneStatus('waitlist');
+    show();
+    expect(await screen.findByText('Rodez : bientôt ouvert')).toBeInTheDocument();
+    expect(screen.queryByText(/Ta communauté :/)).not.toBeInTheDocument();
+    expect(sb.calls.filter(c => c.name === 'my_zone_status')).toHaveLength(1);
   });
 
   it('shows neither pitch while the session is loading', () => {
