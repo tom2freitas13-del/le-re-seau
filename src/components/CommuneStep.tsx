@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Hourglass, MapPin } from 'lucide-react';
 import { toast } from 'sonner';
@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth-context';
 import { useZoneStatus } from '@/lib/useZoneStatus';
 import type { Commune } from '@/lib/communes';
 import { communeFromProfile, communeToProfileColumns } from '@/lib/profileLocation';
+import { clearPendingCommune, readPendingCommune } from '@/lib/pendingCommune';
 import CommunePicker from '@/components/CommunePicker';
 
 /** Onboarding step: pick the commune, saved right away, with its zone status. */
@@ -16,27 +17,39 @@ export default function CommuneStep() {
   const { status, isWaiting, reload } = useZoneStatus();
   const [commune, setCommune] = useState<Commune | null>(null);
 
-  useEffect(() => {
-    if (!user) return;
-    let cancelled = false;
-    supabase.from('profiles').select('commune_code, commune_name, department_code, latitude, longitude')
-      .eq('user_id', user.id).single()
-      .then(({ data }) => { if (!cancelled) setCommune(communeFromProfile(data)); });
-    return () => { cancelled = true; };
-  }, [user]);
-
-  const save = async (next: Commune | null) => {
-    if (!user) return;
+  const save = async (next: Commune | null): Promise<boolean> => {
+    if (!user) return false;
     const previous = commune;
     setCommune(next);
     const { error } = await supabase.from('profiles').update(communeToProfileColumns(next)).eq('user_id', user.id);
     if (error) {
       setCommune(previous);
       toast.error(t('profile.saveError'));
-      return;
+      return false;
     }
     await Promise.all([refreshZone(), reload()]);
+    return true;
   };
+  const saveRef = useRef(save);
+  saveRef.current = save;
+
+  // Loads the saved commune; without one, takes over the commune checked on
+  // the home page before signing up.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    supabase.from('profiles').select('commune_code, commune_name, department_code, latitude, longitude')
+      .eq('user_id', user.id).single()
+      .then(async ({ data, error }) => {
+        if (cancelled) return;
+        const saved = communeFromProfile(data);
+        setCommune(saved);
+        const pending = readPendingCommune();
+        if (error || !data || !pending) return;
+        if (saved || await saveRef.current(pending)) clearPendingCommune();
+      });
+    return () => { cancelled = true; };
+  }, [user]);
 
   return (
     <section aria-labelledby="commune-step-title" className="card-premium p-5 space-y-3">

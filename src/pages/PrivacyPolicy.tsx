@@ -10,6 +10,7 @@ export default function PrivacyPolicy() {
 
   const dataItems = t('privacy.dataItems', { returnObjects: true }) as string[];
   const purposeItems = t('privacy.purposeItems', { returnObjects: true }) as string[];
+  const servicesItems = t('privacy.servicesItems', { returnObjects: true }) as string[];
 
   return (
     <div className="min-h-screen pb-28 bg-background">
@@ -62,6 +63,14 @@ export default function PrivacyPolicy() {
           <p className="text-sm text-foreground/80 leading-relaxed">
             {t('privacy.hostingBody')}
           </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-display text-lg font-semibold">{t('privacy.servicesTitle')}</h2>
+          <p className="text-sm text-foreground/80 leading-relaxed">{t('privacy.servicesIntro')}</p>
+          <ul className="space-y-1.5 text-sm text-foreground/80 leading-relaxed list-disc pl-5">
+            {servicesItems.map((item, i) => <li key={i}>{item}</li>)}
+          </ul>
         </section>
 
         <section className="space-y-2">

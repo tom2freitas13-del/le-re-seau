@@ -68,7 +68,7 @@ export default function Welcome() {
           </div>
           {/* Le nom de la marque ne doit jamais être coupé en fin de ligne */}
           <h1 className="font-display mb-3 text-4xl font-bold text-white" style={{ letterSpacing: '-0.02em' }}>
-            {t('welcome.title')} <span className="whitespace-nowrap">Le Ré-seau 🏝️</span>
+            {t('welcome.title')} <span className="whitespace-nowrap">Le Ré-seau 👋</span>
           </h1>
           <p className="mx-auto max-w-sm text-base font-light text-white/85" style={{ fontFamily: 'Jost, sans-serif' }}>
             {t('welcome.subtitle')}

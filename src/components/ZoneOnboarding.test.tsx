@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import i18n from '@/lib/i18n';
 import ZoneWaitlistBanner from './ZoneWaitlistBanner';
 import CommuneStep from './CommuneStep';
+import { readPendingCommune, savePendingCommune } from '@/lib/pendingCommune';
 import { sharedSupabaseMock as sb } from '@/test/supabaseMock';
 
 vi.mock('@/integrations/supabase/client', async () => ({
@@ -27,6 +28,7 @@ const status = (s: Record<string, unknown>) => {
 beforeEach(async () => {
   await i18n.changeLanguage('fr');
   sb.reset();
+  localStorage.removeItem('pending_commune');
   vi.clearAllMocks();
 });
 
@@ -82,5 +84,37 @@ describe('CommuneStep', () => {
     await pick();
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     expect(screen.queryByText('Nantes (44)')).not.toBeInTheDocument();
+  });
+
+  const updates = () => sb.calls.filter(c => c.name === 'profiles' && c.op === 'update');
+
+  it('takes over the commune checked on the home page', async () => {
+    savePendingCommune(NANTES);
+    sb.responses['profiles:select'] = { data: { commune_code: null }, error: null };
+    status({});
+    render(<CommuneStep />);
+    expect(await screen.findByText('Nantes (44)')).toBeInTheDocument();
+    expect(updates()[0].args[0]).toMatchObject({ commune_code: '44109' });
+    await waitFor(() => expect(readPendingCommune()).toBeNull());
+  });
+
+  it('never replaces a commune already chosen', async () => {
+    savePendingCommune(NANTES);
+    sb.responses['profiles:select'] = { data: { commune_code: '17207', commune_name: 'Loix', department_code: '17', latitude: 46.2, longitude: -1.4 }, error: null };
+    status({ zone_status: 'open' });
+    render(<CommuneStep />);
+    expect(await screen.findByText('Loix (17)')).toBeInTheDocument();
+    expect(updates()).toHaveLength(0);
+    expect(readPendingCommune()).toBeNull();
+  });
+
+  it('saves nothing when the profile could not be read', async () => {
+    savePendingCommune(NANTES);
+    sb.responses['profiles:select'] = { data: null, error: { message: 'down' } };
+    status({});
+    render(<CommuneStep />);
+    await waitFor(() => expect(sb.calls.some(c => c.name === 'profiles')).toBe(true));
+    expect(updates()).toHaveLength(0);
+    expect(readPendingCommune()).not.toBeNull();
   });
 });

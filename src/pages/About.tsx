@@ -4,6 +4,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { ArrowLeft, Waves, Heart, Users, Shield, Instagram } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { useSeo } from '@/lib/useSeo';
+import HeroBackground from '@/components/home/HeroBackground';
 import BottomNav from '@/components/BottomNav';
 
 const TEAM = [
@@ -17,6 +19,8 @@ export default function About() {
   const navigate = useNavigate();
   const { user } = useAuth();
 
+  useSeo(`${t('about.title')} | Le Ré-seau`, t('about.heroSubtitle'), '/about');
+
   const handleBack = () => {
     if (window.history.length > 1) navigate(-1);
     else navigate('/');
@@ -28,7 +32,7 @@ export default function About() {
       {/* HEADER SIMPLE + PREMIUM */}
       <div className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border/50">
         <div className="max-w-5xl mx-auto px-4 py-4 flex items-center gap-3">
-          <button onClick={handleBack} className="text-muted-foreground hover:text-foreground">
+          <button onClick={handleBack} aria-label={t('communityRules.back')} className="-ml-2 flex min-h-10 min-w-10 items-center justify-center text-muted-foreground hover:text-foreground">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h1 className="font-display text-xl md:text-2xl font-semibold">
@@ -39,12 +43,7 @@ export default function About() {
 
       {/* HERO */}
       <section className="relative h-[45vh] min-h-[320px] overflow-hidden">
-        <img
-          src="https://images.unsplash.com/photo-1692208790949-e5742b9d6f3a?auto=format&fit=crop&w=2000&q=80"
-          className="absolute inset-0 w-full h-full object-cover"
-          alt="Île de Ré"
-        />
-        <div className="absolute inset-0 bg-black/40" />
+        <HeroBackground alt={t('home.heroPhotoAlt')} overlay="rgba(8,24,34,0.55)" />
 
         <div className="relative h-full flex flex-col justify-center items-center text-center px-6 text-white">
           <Waves className="h-10 w-10 mb-4" />
@@ -59,9 +58,9 @@ export default function About() {
 
       {/* STORY */}
       <section className="max-w-3xl mx-auto px-4 py-14 space-y-6">
-        <h3 className="text-center text-xs uppercase tracking-widest text-primary font-medium">
+        <h2 className="section-title text-center">
           {t('about.storyTitle')}
-        </h3>
+        </h2>
 
         <p className="text-muted-foreground leading-relaxed">
           {t('about.story1')}
@@ -117,9 +116,9 @@ export default function About() {
       {/* TEAM */}
       <section className="bg-sand/30 py-14">
         <div className="max-w-5xl mx-auto px-4">
-          <h3 className="text-center text-xs uppercase tracking-widest text-primary mb-10">
+          <h2 className="section-title mb-10 text-center">
             {t('about.teamTitle')}
-          </h3>
+          </h2>
 
           <div className="grid md:grid-cols-3 gap-6">
             {TEAM.map((m) => (
@@ -129,7 +128,7 @@ export default function About() {
                     {m.initials}
                   </div>
 
-                  <h4 className="font-semibold">{m.name}</h4>
+                  <h3 className="font-semibold">{m.name}</h3>
 
                   <span className="text-xs text-primary">{t(`about.team.${m.key}.role`)}</span>
 
@@ -140,6 +139,7 @@ export default function About() {
                   <a
                     href={`https://instagram.com/${m.insta}`}
                     target="_blank"
+                    rel="noopener noreferrer"
                     className="text-xs flex items-center justify-center gap-2 text-primary underline"
                   >
                     <Instagram className="h-3 w-3" />
@@ -154,7 +154,7 @@ export default function About() {
 
       {/* LINKS */}
       <section className="max-w-lg mx-auto px-4 py-12 space-y-3">
-        <h3 className="font-semibold text-center mb-4">{t('about.learnMore')}</h3>
+        <h2 className="section-title mb-4 text-center">{t('about.learnMore')}</h2>
 
         <Link className="block text-primary underline text-sm" to="/community-rules">
           {t('about.communityRules')}
@@ -175,7 +175,7 @@ export default function About() {
 
       {/* CTA */}
       <section className="text-center px-4 pb-20">
-        <h3 className="text-2xl font-semibold mb-3">{t('about.ctaTitle')}</h3>
+        <h2 className="section-title mb-3">{t('about.ctaTitle')}</h2>
         <p className="text-muted-foreground mb-6">
           {t('about.ctaSubtitle')}
         </p>
