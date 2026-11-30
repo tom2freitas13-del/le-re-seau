@@ -3,7 +3,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { freshDatabase, asUser, createUser } from './db';
 
-type Row = { user_a: string; user_b: string; name_a: string; name_b: string; last_content: string; last_at: string; message_count: number };
+type Row = { user_a: string; user_b: string; name_a: string; name_b: string; last_at: string; message_count: number };
 
 describe('owner conversation index', () => {
   let db: PGlite;
@@ -30,9 +30,10 @@ describe('owner conversation index', () => {
     await msg(alice, carol, 'hello', '2026-11-02T09:00:00Z');
   }, 120_000);
 
-  it('lists one row per pair, newest first, with the last message and the count', async () => {
+  it('lists one row per pair, newest first, without any message content', async () => {
     const rows = await index(owner);
-    expect(rows.map(r => [r.message_count, r.last_content])).toEqual([[1, 'hello'], [2, 'ça va ?']]);
+    expect(rows.map(r => r.message_count)).toEqual([1, 2]);
+    expect(Object.keys(rows[0]).sort()).toEqual(['last_at', 'message_count', 'name_a', 'name_b', 'user_a', 'user_b']);
     const ab = rows[1];
     expect([ab.user_a, ab.user_b].sort()).toEqual([alice, bob].sort());
     expect([ab.name_a, ab.name_b].sort()).toEqual(['Alice', 'Bob']);
@@ -40,17 +41,24 @@ describe('owner conversation index', () => {
 
   it('searches by participant name, treating % and _ literally', async () => {
     expect((await index(owner, 'bo')).map(r => r.message_count)).toEqual([2]);
-    expect((await index(owner, 'carol_100%')).map(r => r.last_content)).toEqual(['hello']);
+    expect((await index(owner, 'carol_100%')).map(r => r.message_count)).toEqual([1]);
     // « % » est cherché tel quel : seule Carol (qui en a un dans son nom), pas toutes les conversations.
-    expect((await index(owner, '%')).map(r => r.last_content)).toEqual(['hello']);
+    expect((await index(owner, '%')).map(r => r.message_count)).toEqual([1]);
     expect(await index(owner, 'x%')).toHaveLength(0);
   });
 
   it('paginates by the date of the last message', async () => {
     const first = await index(owner, null, 1);
-    expect(first.map(r => r.last_content)).toEqual(['hello']);
+    expect(first.map(r => r.message_count)).toEqual([1]);
     const next = await index(owner, null, 1, first[0].last_at);
-    expect(next.map(r => r.last_content)).toEqual(['ça va ?']);
+    expect(next.map(r => r.message_count)).toEqual([2]);
+  });
+
+  it('purges access log entries older than 12 months, as the privacy policy states', async () => {
+    await db.query(`insert into public.moderation_access_log (accessed_by, scope, created_at) values
+      ($1, 'salon', now() - interval '13 months'), ($1, 'salon', now() - interval '11 months')`, [owner]);
+    await db.query(`select public.purge_moderation_access_log()`);
+    expect((await db.query(`select 1 from public.moderation_access_log`)).rows).toHaveLength(1);
   });
 
   it('is reserved to the site owner, not other admins', async () => {

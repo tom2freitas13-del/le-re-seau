@@ -10,7 +10,7 @@ vi.mock('@/integrations/supabase/client', async () => ({
 
 const pair = (i: number) => ({
   user_a: `a${i}`, user_b: `b${i}`, name_a: `Alice${i}`, name_b: `Bob${i}`,
-  last_content: `message ${i}`, last_attachment_type: null, last_at: `2026-11-${String(28 - (i % 28)).padStart(2, '0')}T10:00:00Z`, message_count: i + 1,
+  last_at: `2026-11-${String(28 - (i % 28)).padStart(2, '0')}T10:00:00Z`, message_count: i + 1,
 });
 
 const rpcCalls = (name: string) => sb.calls.filter(c => c.kind === 'rpc' && c.name === name).map(c => c.args[0] as Record<string, unknown>);
@@ -24,7 +24,7 @@ beforeEach(async () => {
 describe('AdminConversationsPanel', () => {
   it('lists private conversations computed server-side', async () => {
     render(<AdminConversationsPanel />);
-    expect(await screen.findByText('message 1')).toBeInTheDocument();
+    expect(await screen.findByText(/Alice1 /)).toBeInTheDocument();
     expect(screen.getByText('2 messages')).toBeInTheDocument();
     expect(rpcCalls('owner_conversation_index')[0]).toEqual({ search: null, max_rows: 50, before: null });
     expect(screen.queryByRole('button', { name: 'Charger plus' })).not.toBeInTheDocument();
@@ -32,10 +32,10 @@ describe('AdminConversationsPanel', () => {
 
   it('sends the search to the server', async () => {
     render(<AdminConversationsPanel />);
-    await screen.findByText('message 1');
+    await screen.findByText(/Alice1 /);
     sb.responses['rpc:owner_conversation_index'] = { data: [pair(7)], error: null };
     fireEvent.change(screen.getByPlaceholderText('Rechercher par nom…'), { target: { value: 'ali' } });
-    expect(await screen.findByText('message 7')).toBeInTheDocument();
+    expect(await screen.findByText(/Alice7 /)).toBeInTheDocument();
     expect(rpcCalls('owner_conversation_index').at(-1)).toEqual({ search: 'ali', max_rows: 50, before: null });
   });
 
@@ -46,7 +46,7 @@ describe('AdminConversationsPanel', () => {
     const more = await screen.findByRole('button', { name: 'Charger plus' });
     sb.responses['rpc:owner_conversation_index'] = { data: [pair(99)], error: null };
     fireEvent.click(more);
-    expect(await screen.findByText('message 99')).toBeInTheDocument();
+    expect(await screen.findByText(/Alice99 /)).toBeInTheDocument();
     expect(rpcCalls('owner_conversation_index').at(-1)?.before).toBe(full[49].last_at);
     expect(screen.queryByRole('button', { name: 'Charger plus' })).not.toBeInTheDocument();
   });
@@ -60,11 +60,21 @@ describe('AdminConversationsPanel', () => {
   it('logs every conversation the owner opens', async () => {
     sb.responses['messages:select'] = { data: [{ id: 'm1', sender_id: 'a1', content: 'coucou', attachment_url: null, attachment_type: null, created_at: '2026-11-28T10:00:00Z' }], error: null };
     render(<AdminConversationsPanel />);
-    fireEvent.click(await screen.findByText('message 1'));
+    fireEvent.click(await screen.findByText(/Alice1 /));
     expect(await screen.findByText('coucou')).toBeInTheDocument();
     expect(screen.getByText('Alice1 ↔ Bob1')).toBeInTheDocument();
+    const names = sb.calls.map(c => c.name);
+    expect(names.indexOf('log_moderation_access')).toBeLessThan(names.indexOf('messages'));
     await waitFor(() => expect(rpcCalls('log_moderation_access')).toEqual([
       { p_scope: 'private_conversation', p_subject_a: 'a1', p_subject_b: 'b1', p_group_id: null, p_salon: null },
     ]));
+  });
+
+  it('shows nothing when the access cannot be logged', async () => {
+    sb.responses['rpc:log_moderation_access'] = { data: null, error: { message: 'down' } };
+    render(<AdminConversationsPanel />);
+    fireEvent.click(await screen.findByText(/Alice1 /));
+    expect(await screen.findByRole('alert')).toHaveTextContent('Accès non journalisé');
+    expect(sb.calls.some(c => c.name === 'messages')).toBe(false);
   });
 });

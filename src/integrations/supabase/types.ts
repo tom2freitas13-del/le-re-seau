@@ -904,7 +904,7 @@ export interface Database {
         Args: { search?: string | null; max_rows?: number; before?: string | null };
         Returns: {
           user_a: string; user_b: string; name_a: string | null; name_b: string | null;
-          last_content: string; last_attachment_type: 'audio' | 'image' | null; last_at: string; message_count: number;
+          last_at: string; message_count: number;
         }[];
       };
       admin_zone_moderators: {

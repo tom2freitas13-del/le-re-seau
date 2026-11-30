@@ -27,7 +27,6 @@ interface PrivatePair {
   b: string;
   nameA: string | null;
   nameB: string | null;
-  last: string;
   lastAt: string;
   count: number;
 }
@@ -97,7 +96,6 @@ export default function AdminConversationsPanel() {
       b: r.user_b,
       nameA: r.name_a,
       nameB: r.name_b,
-      last: r.last_attachment_type ? `[${r.last_attachment_type}]` : r.last_content,
       lastAt: r.last_at,
       count: r.message_count,
     }));
@@ -228,7 +226,7 @@ export default function AdminConversationsPanel() {
                   <h3 className="text-sm font-medium truncate" style={{ fontFamily: 'Jost, sans-serif' }}>
                     {pairName(p.nameA)} <span className="text-muted-foreground">↔</span> {pairName(p.nameB)}
                   </h3>
-                  <p className="text-xs text-muted-foreground truncate" style={{ fontFamily: 'Jost, sans-serif' }}>{p.last}</p>
+                  <p className="text-xs text-muted-foreground truncate" style={{ fontFamily: 'Jost, sans-serif' }}>{formatMessageTime(p.lastAt, t)}</p>
                 </div>
                 <span className="text-[10px] text-muted-foreground flex-shrink-0" style={{ fontFamily: 'Jost, sans-serif' }}>
                   {t('admin.convMsgCount', { count: p.count })}
@@ -301,6 +299,7 @@ function ThreadViewer({
   const [loading, setLoading] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [accessError, setAccessError] = useState(false);
 
   const participants: string[] = thread.kind === 'private' ? [thread.a, thread.b] : [];
 
@@ -312,7 +311,18 @@ function ThreadViewer({
 
   const load = useCallback(async () => {
     setLoading(true);
+    setAccessError(false);
     let rows: ViewerMessage[] = [];
+
+    // Logged before reading anything: no log entry, no content shown.
+    const { error: logError } = await supabase.rpc('log_moderation_access', {
+      p_scope: thread.kind === 'private' ? 'private_conversation' : thread.kind === 'group' ? 'group_conversation' : 'salon',
+      p_subject_a: thread.kind === 'private' ? thread.a : null,
+      p_subject_b: thread.kind === 'private' ? thread.b : null,
+      p_group_id: thread.kind === 'group' ? thread.id : null,
+      p_salon: thread.kind === 'salon' ? thread.id : null,
+    });
+    if (logError) { setAccessError(true); setLoading(false); return; }
 
     if (thread.kind === 'private') {
       const { data } = await supabase
@@ -340,15 +350,6 @@ function ThreadViewer({
     setMessages(rows);
     await onNeedNames(rows.map(r => r.author));
     setLoading(false);
-
-    // Journalise la consultation (traçabilité RGPD) — best-effort.
-    supabase.rpc('log_moderation_access', {
-      p_scope: thread.kind === 'private' ? 'private_conversation' : thread.kind === 'group' ? 'group_conversation' : 'salon',
-      p_subject_a: thread.kind === 'private' ? thread.a : null,
-      p_subject_b: thread.kind === 'private' ? thread.b : null,
-      p_group_id: thread.kind === 'group' ? thread.id : null,
-      p_salon: thread.kind === 'salon' ? thread.id : null,
-    }).then(({ error }) => { if (error) console.warn('log_moderation_access', error.message); });
   }, [thread, onNeedNames]);
 
   useEffect(() => { load(); }, [load]);
@@ -394,6 +395,8 @@ function ThreadViewer({
 
       {loading ? (
         <div className="space-y-3">{[1, 2, 3, 4].map(i => <div key={i} className="h-12 rounded-xl bg-muted animate-pulse" />)}</div>
+      ) : accessError ? (
+        <p role="alert" className="text-center text-sm text-destructive py-10" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.convAccessError')}</p>
       ) : messages.length === 0 ? (
         <p className="text-center text-sm text-muted-foreground py-10" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.convEmpty')}</p>
       ) : (

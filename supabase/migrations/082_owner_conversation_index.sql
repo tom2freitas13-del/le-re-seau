@@ -4,6 +4,9 @@
 -- lourd, et toute conversation plus ancienne devenait introuvable.
 -- Désormais calculée en base : une ligne par paire de membres, recherche par
 -- nom et pagination par date du dernier message.
+--
+-- No message content here: content is only shown once a conversation is
+-- opened, which is logged (072). A preview would bypass the access log.
 
 -- Index pour retrouver vite les messages d'une paire (dans les deux sens).
 create index if not exists idx_messages_pair
@@ -16,7 +19,7 @@ create or replace function public.owner_conversation_index(
 )
 returns table (
   user_a uuid, user_b uuid, name_a text, name_b text,
-  last_content text, last_attachment_type text, last_at timestamptz, message_count int
+  last_at timestamptz, message_count int
 )
 language plpgsql
 stable
@@ -48,16 +51,8 @@ begin
       order by p.last_at desc
       limit greatest(1, least(max_rows, 200))
     )
-    select pg.a, pg.b, pg.na, pg.nb, lm.content, lm.attachment_type, pg.last_at, pg.n
+    select pg.a, pg.b, pg.na, pg.nb, pg.last_at, pg.n
     from page pg
-    cross join lateral (
-      select m.content, m.attachment_type
-      from public.messages m
-      where least(m.sender_id, m.receiver_id) = pg.a
-        and greatest(m.sender_id, m.receiver_id) = pg.b
-      order by m.created_at desc
-      limit 1
-    ) lm
     order by pg.last_at desc;
 end;
 $$;

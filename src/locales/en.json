@@ -1024,6 +1024,7 @@
     "convBan": "Ban {{name}}",
     "convUnban": "Unban {{name}}",
     "convLoadError": "Could not load conversations.",
+    "convAccessError": "Access could not be logged, so the conversation was not opened.",
     "convLoadMore": "Load more",
     "convLoadingMore": "Loading…",
     "zones": {

@@ -8,6 +8,7 @@ import { freshDatabase, asUser, createUser } from './db';
 // exemple spammer tous les membres de notifications push.
 const CRON_ONLY = [
   'trigger_engagement_reminder',
+  'purge_moderation_access_log',
   'send_weekly_digest',
   'send_activity_reminders',
   'send_profile_completion_nudges',
