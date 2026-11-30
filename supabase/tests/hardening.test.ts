@@ -95,6 +95,11 @@ describe('API surface hardening', () => {
     for (const r of rows) expect(r.command).not.toMatch(/Bearer|eyJ|sb_secret_/);
   });
 
+  it('the engagement reminder runs once a day', async () => {
+    const { rows } = await db.query<{ schedule: string }>(`select schedule from cron.job where jobname = 'engagement-reminder-job'`);
+    expect(rows.map(r => r.schedule)).toEqual(['0 17 * * *']);
+  });
+
   it('the engagement reminder sends the shared secret, not a key', async () => {
     await db.exec(`truncate net.http_requests`);
     await db.query(`select public.trigger_engagement_reminder()`);

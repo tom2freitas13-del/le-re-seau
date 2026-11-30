@@ -14,11 +14,12 @@ webpush.setVapidDetails(
   Deno.env.get('VAPID_PRIVATE_KEY')!,
 );
 
-// Textes neutres : la relance part à des membres de toutes les zones.
+// Neutral wording: sent to members of every zone, whether or not something new
+// happened there, so it must not announce news that may not exist.
 const MESSAGES = [
   'Quoi de neuf près de chez toi ? Viens jeter un œil 🌊',
-  'De nouveaux membres t\'attendent sur Le Ré-seau 👋',
-  'Des discussions animées t\'attendent sur Le Ré-seau 💬',
+  'Une envie de sortie ? Propose-la à tes voisins 👋',
+  'Un coup de main à donner ou à demander ? C\'est par ici 💬',
 ];
 
 interface Subscription { id: string; user_id: string; endpoint: string; p256dh: string; auth: string }

@@ -26,6 +26,6 @@ $$;
 
 revoke execute on function public.trigger_engagement_reminder() from public, anon, authenticated;
 
--- Même horaire qu'avant (9 h, 14 h, 19 h UTC). cron.schedule remplace la
--- tâche existante du même nom.
-select cron.schedule('engagement-reminder-job', '0 9,14,19 * * *', $$select public.trigger_engagement_reminder();$$);
+-- Once a day instead of three times (17:00 UTC). cron.schedule replaces the
+-- existing job of the same name.
+select cron.schedule('engagement-reminder-job', '0 17 * * *', $$select public.trigger_engagement_reminder();$$);
