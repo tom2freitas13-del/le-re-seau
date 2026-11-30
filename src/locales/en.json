@@ -370,6 +370,8 @@
       "Spam and scams.",
       "Sharing someone's private information without their consent."
     ],
+    "minorsTitle": "🧒 Protection of minors",
+    "minorsBody": "An adult cannot write first to a member under 18 (unless they are at most 3 years apart), nor add them to a group. Profiles of minors do not show social networks. Declaring a false age is forbidden.",
     "moderationTitle": "🛡️ Moderation",
     "moderationBody": "You can report a post, profile, or message at any time using the 🚩 flag icon. The moderation team will review the report and take the necessary action: warning, content removal, or suspension of the account involved. When handling a report, the site operator may review the content concerned, including private messages, in order to check the facts before deciding on any sanction.",
     "fullRules": "For the full details of the rules, see our <link>Terms of Use</link>."
@@ -428,6 +430,7 @@
       "Let you access the community and interact within it (performance of the contract that binds us when you create an account).",
       "Suggest profiles and activities matching your shared interests (hobbies, local activities), including an automatically calculated friendship compatibility score (legitimate interest: facilitating friendly meetups and mutual help between members).",
       "Attach you to the community of your town (or its waitlist), show you what is happening near you and decide which communities to open next (performance of the contract; legitimate interest for choosing openings, based on counts).",
+      "Protect minors based on the declared age: limited messages from adults, no social networks shown, restricted age changes (legitimate interest).",
       "Send you notifications if you've enabled them (consent, revocable at any time from your device).",
       "Ensure the security of the service and fight abuse (reports, blocking, moderation) (legitimate interest)."
     ],
@@ -626,6 +629,7 @@
     "suggestionsTitle": "You might hit it off"
   },
   "createGroupModal": {
+    "someNotAdded": "Some people were not added: a minor has to join the group by themselves.",
     "title": "New group",
     "namePlaceholder": "Group name *",
     "descriptionPlaceholder": "Description (optional)",
@@ -753,6 +757,11 @@
     "noOne": "No one yet",
     "confirmDeleteMessage": "Delete this message?",
     "deleteMessageError": "Couldn't delete this message."
+  },
+  "minors": {
+    "mustWriteFirst": "{{name}} is under 18. To protect minors, {{name}} has to write to you first.",
+    "closeInAge": "At most 3 years apart?",
+    "checkProfile": "Check your age in your profile."
   },
   "chat": {
     "conversation": "Conversation",
@@ -1197,6 +1206,8 @@
     "block": "🚫 Block"
   },
   "profile": {
+    "ageLocked": "To protect minors, this age change is not possible. If it is a mistake, write to us.",
+    "socialMinors": "For your safety, social networks are not shown on profiles before the age of 18.",
     "title": "My Profile",
     "moderation": "Moderation",
     "about": "About",

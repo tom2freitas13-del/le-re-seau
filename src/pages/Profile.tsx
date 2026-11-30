@@ -11,7 +11,8 @@ import AvailableNowToggle from '@/components/AvailableNowToggle';
 import { CommunityLevelProgress } from '@/components/CommunityLevelBadge';
 import { GamificationInfoLink } from '@/components/GamificationInfoModal';
 import { cn } from '@/lib/utils';
-import { STATUS_OPTIONS, AVAILABILITY_OPTIONS, INTEREST_OPTIONS, MIN_AGE, MAX_AGE } from '@/lib/constants';
+import { STATUS_OPTIONS, AVAILABILITY_OPTIONS, MIN_AGE, MAX_AGE } from '@/lib/constants';
+import { interestsFor, isAgeLockError, isMinor } from '@/lib/minors';
 import CommunePicker from '@/components/CommunePicker';
 import type { Commune } from '@/lib/communes';
 import { communeFromProfile, communeToProfileColumns } from '@/lib/profileLocation';
@@ -146,13 +147,18 @@ export default function Profile() {
     }).eq('user_id', user.id);
     if (error) {
       console.error('Profile save error:', error);
-      toast.error(error.message || t('profile.saveError'));
+      toast.error(isAgeLockError(error) ? t('profile.ageLocked') : error.message || t('profile.saveError'));
     } else {
       toast.success(t('profile.saveSuccess'));
       refreshZone();
+      // The database may have removed what a minor's profile cannot show.
+      loadProfile();
     }
     setLoading(false);
   };
+
+  const declaredAge = age ? parseInt(age, 10) : null;
+  const minor = isMinor(declaredAge);
 
   // Un profil incomplet se matche moins bien (computeMatchScore retourne 0
   // sans centres d'intérêt) et donne une moins bonne première impression sur
@@ -292,6 +298,10 @@ export default function Profile() {
         {/* Réseaux sociaux */}
         <div className="card-premium p-5 space-y-3">
           <SectionTitle>{t('profile.socialNetworks')}</SectionTitle>
+          {minor ? (
+            <p className="text-sm text-foreground/80 leading-relaxed" style={{ fontFamily: 'Jost, sans-serif' }}>{t('profile.socialMinors')}</p>
+          ) : (
+          <>
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0">
               <Instagram className="h-4 w-4 text-white" />
@@ -320,6 +330,8 @@ export default function Profile() {
               style={{ fontFamily: 'Jost, sans-serif' }}
             />
           </div>
+          </>
+          )}
         </div>
 
         {/* Statut */}
@@ -405,7 +417,7 @@ export default function Profile() {
             {t('profile.interestsDesc')}
           </p>
           <div className="flex flex-wrap gap-2">
-            {INTEREST_OPTIONS.map(opt => (
+            {interestsFor(declaredAge).map(opt => (
               <button key={opt.value} onClick={() => toggleInterest(opt.value)}
                 className={cn(
                   'rounded-full px-4 py-2.5 text-sm font-medium transition-all duration-200 border',

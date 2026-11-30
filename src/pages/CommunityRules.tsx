@@ -40,6 +40,11 @@ export default function CommunityRules() {
         </div>
 
         <div className="card-premium p-5">
+          <h2 className="font-display text-xl font-semibold mb-3">{t('communityRules.minorsTitle')}</h2>
+          <p className="text-sm text-foreground/80 leading-relaxed">{t('communityRules.minorsBody')}</p>
+        </div>
+
+        <div className="card-premium p-5">
           <h2 className="font-display text-xl font-semibold mb-3 flex items-center gap-2">
             <Flag className="h-5 w-5 text-primary" /> {t('communityRules.moderationTitle')}
           </h2>

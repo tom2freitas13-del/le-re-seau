@@ -623,13 +623,19 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
     if (error || !data) { setLoading(false); toast.error(t('createGroupModal.createError')); return; }
 
     if (selectedMembers.length > 0) {
-      await supabase.from('chat_group_members').insert(
+      // Minors who are not close in age are skipped by the database (086).
+      const { data: rows } = await supabase.from('chat_group_members').insert(
         selectedMembers.map(m => ({ group_id: data.id, user_id: m.user_id }))
-      );
-      const names = selectedMembers.map(m => m.name || t('groupChat.defaultUser')).join(', ');
-      await supabase.from('chat_group_messages').insert({
-        group_id: data.id, sender_id: user.id, content: t('createGroupModal.membersAddedMessage', { names }), is_system: true,
-      });
+      ).select('user_id');
+      const addedIds = new Set((rows ?? []).map(r => r.user_id));
+      const added = selectedMembers.filter(m => addedIds.has(m.user_id));
+      if (added.length > 0) {
+        const names = added.map(m => m.name || t('groupChat.defaultUser')).join(', ');
+        await supabase.from('chat_group_messages').insert({
+          group_id: data.id, sender_id: user.id, content: t('createGroupModal.membersAddedMessage', { names }), is_system: true,
+        });
+      }
+      if (added.length < selectedMembers.length) toast.info(t('createGroupModal.someNotAdded'));
     }
 
     setLoading(false);

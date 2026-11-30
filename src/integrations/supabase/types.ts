@@ -127,6 +127,7 @@ export interface Database {
           user_id: string;
           name: string | null;
           age: number | null;
+          age_changed_at: string | null;
           bio: string | null;
           photo_url: string | null;
           status: 'resident' | 'frequent' | 'vacation' | null;
@@ -881,6 +882,10 @@ export interface Database {
     Functions: {
       email_exists: {
         Args: { check_email: string };
+        Returns: boolean;
+      };
+      can_message: {
+        Args: { receiver: string };
         Returns: boolean;
       };
       is_site_owner: {

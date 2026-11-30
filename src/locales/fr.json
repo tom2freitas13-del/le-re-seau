@@ -370,6 +370,8 @@
       "Le spam et les arnaques.",
       "La diffusion d'informations privées de quelqu'un sans son accord."
     ],
+    "minorsTitle": "🧒 Protection des mineurs",
+    "minorsBody": "Un adulte ne peut pas écrire en premier à un membre de moins de 18 ans (sauf 3 ans d'écart au plus), ni l'ajouter à un groupe. Les profils des mineurs n'affichent pas de réseaux sociaux. Déclarer un faux âge est interdit.",
     "moderationTitle": "🛡️ Modération",
     "moderationBody": "Vous pouvez à tout moment signaler un post, un profil ou un message via l'icône drapeau 🚩. L'équipe de modération examinera le signalement et prendra les mesures nécessaires : avertissement, suppression du contenu, ou suspension du compte concerné. Dans le cadre du traitement d'un signalement, l'exploitant du site peut consulter le contenu concerné, y compris des messages privés, afin de vérifier les faits avant de décider d'une sanction.",
     "fullRules": "Pour le détail complet des règles, consultez nos <link>Conditions d'utilisation</link>."
@@ -428,6 +430,7 @@
       "Vous permettre d'accéder à la communauté et d'y interagir (exécution du contrat qui nous lie lorsque vous créez un compte).",
       "Vous proposer des suggestions de profils et d'activités correspondant à vos centres d'intérêt communs (loisirs, activités locales), y compris un score de compatibilité amicale calculé automatiquement (intérêt légitime : faciliter les rencontres amicales et l'entraide entre membres).",
       "Vous rattacher à la communauté de votre commune (ou à sa liste d'attente), vous montrer ce qui se passe près de chez vous et décider des prochaines communautés à ouvrir (exécution du contrat ; intérêt légitime pour le choix des ouvertures, à partir de comptages).",
+      "Protéger les mineurs à partir de l'âge déclaré : messages d'adultes limités, réseaux sociaux non affichés, changements d'âge encadrés (intérêt légitime).",
       "Vous envoyer des notifications si vous les avez activées (consentement, révocable à tout moment depuis votre appareil).",
       "Garantir la sécurité du service et lutter contre les abus (signalements, blocage, modération) (intérêt légitime)."
     ],
@@ -626,6 +629,7 @@
     "suggestionsTitle": "Vous pourriez bien vous entendre"
   },
   "createGroupModal": {
+    "someNotAdded": "Certaines personnes n'ont pas été ajoutées : un mineur doit rejoindre le groupe de lui-même.",
     "title": "Nouveau groupe",
     "namePlaceholder": "Nom du groupe *",
     "descriptionPlaceholder": "Description (optionnel)",
@@ -753,6 +757,11 @@
     "noOne": "Personne pour l'instant",
     "confirmDeleteMessage": "Supprimer ce message ?",
     "deleteMessageError": "Impossible de supprimer ce message."
+  },
+  "minors": {
+    "mustWriteFirst": "{{name}} a moins de 18 ans. Pour protéger les mineurs, c'est à {{name}} de t'écrire en premier.",
+    "closeInAge": "Vous avez 3 ans d'écart au plus ?",
+    "checkProfile": "Vérifie ton âge dans ton profil."
   },
   "chat": {
     "conversation": "Conversation",
@@ -1197,6 +1206,8 @@
     "block": "🚫 Bloquer"
   },
   "profile": {
+    "ageLocked": "Pour protéger les mineurs, ce changement d'âge n'est pas possible. En cas d'erreur, écris-nous.",
+    "socialMinors": "Pour ta sécurité, les réseaux sociaux ne s'affichent pas sur les profils avant 18 ans.",
     "title": "Mon Profil",
     "moderation": "Modération",
     "about": "À propos",
