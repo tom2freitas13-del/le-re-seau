@@ -24,6 +24,8 @@ import { useLongPress } from '@/lib/useLongPress';
 import MiniProfileModal from '@/components/MiniProfileModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import ImageLightbox from '@/components/ImageLightbox';
+import MemberPicker from '@/components/MemberPicker';
+import { addGroupMembers, type PickableMember } from '@/lib/groupMembers';
 
 interface SalonMessage {
   id: string;
@@ -562,12 +564,6 @@ function MessagesView({ onBack }: { onBack: () => void }) {
   );
 }
 
-interface PickableMember {
-  user_id: string;
-  name: string | null;
-  photo_url: string | null;
-}
-
 function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -576,40 +572,7 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
   const [emoji, setEmoji] = useState('💬');
   const [loading, setLoading] = useState(false);
   const emojiOptions = ['💬', '🏖️', '🚲', '🏄', '⛵', '🍷', '🥾', '🎾'];
-  const [memberSearch, setMemberSearch] = useState('');
-  const [memberResults, setMemberResults] = useState<PickableMember[] | null>(null);
-  const [searchingMembers, setSearchingMembers] = useState(false);
   const [selectedMembers, setSelectedMembers] = useState<PickableMember[]>([]);
-
-  useEffect(() => {
-    if (!user) return;
-    const q = memberSearch.trim();
-    if (!q) { setMemberResults(null); return; }
-    setSearchingMembers(true);
-    const handle = setTimeout(async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('user_id, name, photo_url')
-        .ilike('name', `${q}%`)
-        .not('name', 'is', null)
-        .neq('user_id', user.id)
-        .limit(20);
-      setMemberResults(data || []);
-      setSearchingMembers(false);
-    }, 300);
-    return () => clearTimeout(handle);
-  }, [memberSearch, user]);
-
-  const addMember = (p: PickableMember) => {
-    if (selectedMembers.some(m => m.user_id === p.user_id)) return;
-    setSelectedMembers(prev => [...prev, p]);
-    setMemberSearch('');
-    setMemberResults(null);
-  };
-
-  const removeMember = (userId: string) => {
-    setSelectedMembers(prev => prev.filter(m => m.user_id !== userId));
-  };
 
   const handleCreate = async () => {
     if (!user) return;
@@ -623,12 +586,7 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
     if (error || !data) { setLoading(false); toast.error(t('createGroupModal.createError')); return; }
 
     if (selectedMembers.length > 0) {
-      // Minors who are not close in age are skipped by the database (086).
-      const { data: rows } = await supabase.from('chat_group_members').insert(
-        selectedMembers.map(m => ({ group_id: data.id, user_id: m.user_id }))
-      ).select('user_id');
-      const addedIds = new Set((rows ?? []).map(r => r.user_id));
-      const added = selectedMembers.filter(m => addedIds.has(m.user_id));
+      const added = await addGroupMembers(data.id, selectedMembers);
       if (added.length > 0) {
         const names = added.map(m => m.name || t('groupChat.defaultUser')).join(', ');
         await supabase.from('chat_group_messages').insert({
@@ -681,56 +639,7 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
           style={{ fontFamily: 'Jost, sans-serif' }}
         />
 
-        <div>
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 block" style={{ fontFamily: 'Jost, sans-serif' }}>
-            {t('createGroupModal.membersLabel')}
-          </label>
-
-          {selectedMembers.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {selectedMembers.map(m => (
-                <span key={m.user_id} className="pill bg-ocean-light text-primary flex items-center gap-1.5 pr-1.5">
-                  {m.name || t('groupChat.defaultUser')}
-                  <button onClick={() => removeMember(m.user_id)} className="hover:text-destructive">
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-
-          <input
-            value={memberSearch}
-            onChange={e => setMemberSearch(e.target.value)}
-            placeholder={t('createGroupModal.membersSearchPlaceholder')}
-            className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/20"
-            style={{ fontFamily: 'Jost, sans-serif' }}
-          />
-
-          {memberSearch.trim() && (
-            <div className="mt-1.5 max-h-40 overflow-y-auto rounded-xl border border-border/50 divide-y divide-border/50">
-              {searchingMembers ? (
-                <p className="text-xs text-muted-foreground text-center py-3" style={{ fontFamily: 'Jost, sans-serif' }}>{t('groupChat.loading')}</p>
-              ) : !memberResults || memberResults.length === 0 ? (
-                <p className="text-xs text-muted-foreground text-center py-3" style={{ fontFamily: 'Jost, sans-serif' }}>{t('createGroupModal.noResults')}</p>
-              ) : (
-                memberResults.filter(p => !selectedMembers.some(m => m.user_id === p.user_id)).map(p => (
-                  <button key={p.user_id} onClick={() => addMember(p)} type="button"
-                    className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-secondary text-left">
-                    <div className="h-7 w-7 rounded-full bg-ocean-light flex items-center justify-center flex-shrink-0 overflow-hidden">
-                      {p.photo_url ? (
-                        <img src={p.photo_url} alt="" className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="text-xs font-semibold text-primary">{avatarFallbackInitial(p.name)}</span>
-                      )}
-                    </div>
-                    <span className="text-sm" style={{ fontFamily: 'Jost, sans-serif' }}>{p.name}</span>
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
+        <MemberPicker selected={selectedMembers} onChange={setSelectedMembers} />
 
         <button onClick={handleCreate} disabled={loading || !name.trim()}
           className="btn-ocean w-full py-3.5 flex items-center justify-center gap-2 disabled:opacity-50">

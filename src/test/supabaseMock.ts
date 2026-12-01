@@ -23,7 +23,7 @@ export function createSupabaseMock() {
     for (const m of ['select', 'insert', 'update', 'delete', 'upsert', 'eq', 'neq', 'in', 'is', 'not', 'ilike', 'gt', 'gte', 'lt', 'order', 'limit', 'filter', 'or', 'single', 'maybeSingle']) {
       chain[m] = record(m);
     }
-    chain.then = (resolve: (v: unknown) => void) => resolve(responses[`${table}:${op}`] ?? { data: [], error: null });
+    chain.then = (resolve?: (v: unknown) => void) => resolve?.(responses[`${table}:${op}`] ?? { data: [], error: null });
     return chain;
   };
 

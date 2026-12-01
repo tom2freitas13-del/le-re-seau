@@ -629,7 +629,8 @@
     "suggestionsTitle": "You might hit it off"
   },
   "createGroupModal": {
-    "someNotAdded": "Some people were not added: a minor has to join the group by themselves.",
+    "someNotAdded": "Some people could not be added (protection of minors or blocking).",
+    "removeMember": "Remove {{name}}",
     "title": "New group",
     "namePlaceholder": "Group name *",
     "descriptionPlaceholder": "Description (optional)",
@@ -728,6 +729,12 @@
     "copyError": "Couldn't copy the link."
   },
   "groupChat": {
+    "addMembers": "Add members",
+    "add": "Add",
+    "membersAdded": "👋 {{names}} joined the group",
+    "invitationTitle": "Group by invitation",
+    "invitationMessage": "Ask the person who created this group to add you.",
+    "backToDiscussions": "Back to chats",
     "defaultUser": "User",
     "micUnsupported": "Audio recording isn't supported on this device.",
     "micPermissionError": "Couldn't access the microphone. Check your permissions.",
@@ -757,6 +764,17 @@
     "noOne": "No one yet",
     "confirmDeleteMessage": "Delete this message?",
     "deleteMessageError": "Couldn't delete this message."
+  },
+  "ageGate": {
+    "title": "How old are you?",
+    "why": "We need it to protect minors and to respect the minimum age of activities. It is shown on your profile.",
+    "label": "Your age",
+    "hint": "Check it carefully: you will not be able to change it freely later.",
+    "required": "Enter your age in digits.",
+    "tooYoung": "Le Ré-seau is for people aged {{min}} and over. You can delete your account below.",
+    "continue": "Continue",
+    "signOut": "Sign out",
+    "deleteAccount": "Delete my account"
   },
   "minors": {
     "mustWriteFirst": "{{name}} is under 18. To protect minors, {{name}} has to write to you first.",

@@ -629,7 +629,8 @@
     "suggestionsTitle": "Vous pourriez bien vous entendre"
   },
   "createGroupModal": {
-    "someNotAdded": "Certaines personnes n'ont pas été ajoutées : un mineur doit rejoindre le groupe de lui-même.",
+    "someNotAdded": "Certaines personnes n'ont pas pu être ajoutées (protection des mineurs ou blocage).",
+    "removeMember": "Retirer {{name}}",
     "title": "Nouveau groupe",
     "namePlaceholder": "Nom du groupe *",
     "descriptionPlaceholder": "Description (optionnel)",
@@ -728,6 +729,12 @@
     "copyError": "Impossible de copier le lien."
   },
   "groupChat": {
+    "addMembers": "Ajouter des membres",
+    "add": "Ajouter",
+    "membersAdded": "👋 {{names}} rejoint le groupe",
+    "invitationTitle": "Groupe sur invitation",
+    "invitationMessage": "Demande à la personne qui a créé ce groupe de t'y ajouter.",
+    "backToDiscussions": "Retour aux discussions",
     "defaultUser": "Utilisateur",
     "micUnsupported": "L'enregistrement audio n'est pas supporté sur cet appareil.",
     "micPermissionError": "Impossible d'accéder au micro. Vérifiez les autorisations.",
@@ -757,6 +764,17 @@
     "noOne": "Personne pour l'instant",
     "confirmDeleteMessage": "Supprimer ce message ?",
     "deleteMessageError": "Impossible de supprimer ce message."
+  },
+  "ageGate": {
+    "title": "Quel âge as-tu ?",
+    "why": "Nous en avons besoin pour protéger les mineurs et respecter l'âge minimum des activités. Il s'affiche sur ton profil.",
+    "label": "Ton âge",
+    "hint": "Vérifie bien : tu ne pourras pas le changer librement ensuite.",
+    "required": "Indique ton âge en chiffres.",
+    "tooYoung": "Le Ré-seau est réservé aux personnes de {{min}} ans et plus. Tu peux supprimer ton compte ci-dessous.",
+    "continue": "Continuer",
+    "signOut": "Se déconnecter",
+    "deleteAccount": "Supprimer mon compte"
   },
   "minors": {
     "mustWriteFirst": "{{name}} a moins de 18 ans. Pour protéger les mineurs, c'est à {{name}} de t'écrire en premier.",

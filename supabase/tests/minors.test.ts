@@ -156,7 +156,9 @@ describe('who can write to a minor', () => {
     const members = async () => (await db.query<{ user_id: string }>(`select user_id from public.chat_group_members where group_id = $1`, [group])).rows.map(r => r.user_id);
     expect(await members()).not.toContain(teen);
 
-    await asUser(db, teen, () => db.query(`insert into public.chat_group_members (group_id, user_id) values ($1, $2)`, [group, teen]));
+    // Once the minor has written to the creator, they can be invited.
+    await write(teen, adult);
+    await asUser(db, adult, () => db.query(`insert into public.chat_group_members (group_id, user_id) values ($1, $2)`, [group, teen]));
     expect(await members()).toContain(teen);
   });
 
