@@ -22,6 +22,9 @@ interface AuthContextType {
   // défaut). Null tant qu'elle n'est pas chargée.
   zone: Zone | null;
   refreshZone: () => Promise<void>;
+  // Signed-in member who never declared an age (see AgeGate).
+  needsAge: boolean;
+  ageSaved: (age: number) => void;
   // Zones dont l'utilisateur est modérateur (nommé par un admin, migration 080).
   moderatedZoneIds: string[];
   isModerator: boolean;
@@ -42,6 +45,8 @@ const AuthContext = createContext<AuthContextType>({
   isOwner: false,
   zone: null,
   refreshZone: async () => {},
+  needsAge: false,
+  ageSaved: () => {},
   moderatedZoneIds: [],
   isModerator: false,
   canModerate: () => false,
@@ -57,6 +62,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isAdmin, setIsAdmin] = useState(false);
   const [isBanned, setIsBanned] = useState(false);
   const [isOwner, setIsOwner] = useState(false);
+  // undefined: not known yet (or the profile could not be read).
+  const [age, setAge] = useState<number | null | undefined>(undefined);
   const [rolesKnownFor, setRolesKnownFor] = useState<string | null>(null);
   const [zone, setZone] = useState<Zone | null>(null);
   const [moderatedZoneIds, setModeratedZoneIds] = useState<string[]>([]);
@@ -98,7 +105,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // prenait effet qu'au rechargement complet de la page — l'écran de blocage
   // ne s'affichait pas tant que la personne gardait l'appli ouverte.
   useEffect(() => {
-    if (!user) { setIsAdmin(false); setIsBanned(false); setIsOwner(false); setModeratedZoneIds([]); return; }
+    if (!user) { setIsAdmin(false); setIsBanned(false); setIsOwner(false); setAge(undefined); setModeratedZoneIds([]); return; }
 
     let cancelled = false;
 
@@ -110,20 +117,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
 
     const refreshFlags = async () => {
-      const { data } = await supabase.from('profiles').select('is_admin, is_banned, is_owner').eq('user_id', user.id).single();
+      const { data } = await supabase.from('profiles').select('is_admin, is_banned, is_owner, age').eq('user_id', user.id).single();
       if (cancelled) return;
       setIsAdmin(!!data?.is_admin);
       setIsBanned(!!data?.is_banned);
       setIsOwner(!!data?.is_owner);
+      setAge(data?.age);
       refreshModeration();
     };
 
     // Premier chargement : les drapeaux + la langue du compte.
-    const firstFlags = supabase.from('profiles').select('is_admin, is_banned, is_owner, language').eq('user_id', user.id).single().then(({ data }) => {
+    const firstFlags = supabase.from('profiles').select('is_admin, is_banned, is_owner, age, language').eq('user_id', user.id).single().then(({ data }) => {
       if (cancelled) return;
       setIsAdmin(!!data?.is_admin);
       setIsBanned(!!data?.is_banned);
       setIsOwner(!!data?.is_owner);
+      setAge(data?.age);
       if (data?.language) {
         const localChoice = localStorage.getItem(LANGUAGE_STORAGE_KEY);
         if (!localChoice) {
@@ -163,7 +172,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, rolesLoading, isAdmin, isBanned, isOwner, zone, refreshZone, moderatedZoneIds, isModerator, canModerate, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, rolesLoading, isAdmin, isBanned, isOwner, zone, refreshZone, needsAge: !!user && age === null, ageSaved: setAge, moderatedZoneIds, isModerator, canModerate, signOut }}>
       {children}
     </AuthContext.Provider>
   );
