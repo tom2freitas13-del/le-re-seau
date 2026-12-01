@@ -7,7 +7,8 @@
       // with the home page (no such file yet), and browsers keep it for a year:
       // reloading would not be enough. Fetch the files again, then reload once.
       (function () {
-        var KEY = 'asset-repair', TRIES = 6, PAUSE = 2500, running = false;
+        // Once a minute per page: never in a loop.
+        var TRIES = 6, PAUSE = 2500, running = false;
         function good(url) {
           return fetch(url, { cache: 'reload' }).then(function (r) {
             return r.ok && !/html/.test(r.headers.get('content-type') || '');
@@ -22,6 +23,7 @@
         }
         window.repairAssets = function (force) {
           if (running) return true;
+          var KEY = 'asset-repair:' + location.pathname;
           try {
             if (!force && Date.now() - Number(sessionStorage.getItem(KEY) || 0) < 60000) return false;
             sessionStorage.setItem(KEY, String(Date.now()));

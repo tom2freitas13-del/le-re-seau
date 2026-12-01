@@ -10,6 +10,7 @@ const SCRIPT = /<script id="asset-repair">([\s\S]*?)<\/script>/.exec(HTML)?.[1] 
 const asset = (name: string) => `${location.origin}/assets/${name}`;
 const answer = (type: string, ok = true) => ({ ok, headers: new Headers({ 'content-type': type }) });
 
+let pathname = '/';
 let reload: ReturnType<typeof vi.fn>;
 let fetchFn: ReturnType<typeof vi.fn>;
 const listeners: [string, EventListenerOrEventListenerObject, boolean?][] = [];
@@ -20,7 +21,7 @@ const install = () => {
     listeners.push([type, fn, capture]);
     add(type, fn, capture);
   }) as typeof window.addEventListener);
-  new Function('location', SCRIPT)({ origin: location.origin, reload });
+  new Function('location', SCRIPT)({ origin: location.origin, pathname, reload });
 };
 
 beforeEach(() => {
@@ -81,6 +82,18 @@ describe('files kept wrong by the browser', () => {
     // The person can still ask for it.
     (window as unknown as { repairAssets: (force?: boolean) => boolean }).repairAssets(true);
     await vi.runAllTimersAsync();
+    expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it('repairs another page right after', async () => {
+    window.dispatchEvent(new Event('vite:preloadError'));
+    await vi.runAllTimersAsync();
+    for (const [type, fn, capture] of listeners.splice(0)) window.removeEventListener(type, fn, capture);
+    pathname = '/ile-de-re/loix';
+    install();
+    window.dispatchEvent(new Event('vite:preloadError'));
+    await vi.runAllTimersAsync();
+    pathname = '/';
     expect(reload).toHaveBeenCalledTimes(2);
   });
 
