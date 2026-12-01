@@ -70,7 +70,7 @@ export default function BottomNav() {
         </div>
       )}
       <nav className="fixed bottom-0 left-0 right-0 z-50 safe-area-bottom"
-        style={{ background: 'rgba(255,253,248,0.92)', backdropFilter: 'blur(20px)', borderTop: '1px solid hsl(42 20% 88%)' }}>
+        style={{ background: 'hsl(var(--card) / 0.92)', backdropFilter: 'blur(20px)', borderTop: '1px solid hsl(var(--border))' }}>
         <div className="flex items-center justify-around py-1.5 max-w-lg mx-auto overflow-x-auto">
           {navItems.map(({ icon: Icon, labelKey, path }) => {
             const active = location.pathname === path || (path !== '/' && location.pathname.startsWith(path));
