@@ -12,6 +12,7 @@ import MessageLikeReadRow from '@/components/MessageLikeReadRow';
 import { useLongPress } from '@/lib/useLongPress';
 import { ReportButton } from '@/components/ReportModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { RemoveContentDialog } from '@/components/ModerationDialog';
 import AddMembersModal from '@/components/AddMembersModal';
 import type { PickableMember } from '@/lib/groupMembers';
 import { formatMessageTime } from '@/lib/constants';
@@ -448,14 +449,18 @@ export default function GroupChat() {
         />
       )}
 
-      {confirmDeleteId && (
+      {confirmDeleteId && (messages.find(m => m.id === confirmDeleteId)?.sender_id === user?.id ? (
         <ConfirmDialog
           message={t('groupChat.confirmDeleteMessage')}
           confirming={deletingMessage}
           onCancel={() => setConfirmDeleteId(null)}
           onConfirm={() => handleDeleteMessage(confirmDeleteId)}
         />
-      )}
+      ) : (
+        <RemoveContentDialog type="group_message" id={confirmDeleteId}
+          onRemoved={() => setMessages(prev => prev.filter(m => m.id !== confirmDeleteId))}
+          onClose={() => setConfirmDeleteId(null)} />
+      ))}
       {addingMembers && groupId && (
         <AddMembersModal groupId={groupId} onClose={() => setAddingMembers(false)} onAdded={handleMembersAdded} />
       )}

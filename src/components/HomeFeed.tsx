@@ -15,6 +15,7 @@ import FeedCommentsSheet from '@/components/FeedCommentsSheet';
 import { ProBadge, type ProfileCardProfile } from '@/components/ProfileCard';
 import { useBlockedUsers } from '@/lib/useBlockedUsers';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { RemoveContentDialog } from '@/components/ModerationDialog';
 import ImageLightbox from '@/components/ImageLightbox';
 
 interface FeedPost {
@@ -223,14 +224,18 @@ export default function HomeFeed() {
         </div>
       )}
 
-      {confirmDeleteId && (
+      {confirmDeleteId && (posts.find(p => p.id === confirmDeleteId)?.author_id === user.id ? (
         <ConfirmDialog
           message={t('feed.confirmDeletePost')}
           confirming={deletingId === confirmDeleteId}
           onCancel={() => setConfirmDeleteId(null)}
           onConfirm={() => handleDelete(confirmDeleteId)}
         />
-      )}
+      ) : (
+        <RemoveContentDialog type="feed_post" id={confirmDeleteId}
+          onRemoved={() => setPosts(prev => prev.filter(p => p.id !== confirmDeleteId))}
+          onClose={() => setConfirmDeleteId(null)} />
+      ))}
 
       {lightboxUrl && <ImageLightbox src={lightboxUrl} alt="" onClose={() => setLightboxUrl(null)} />}
     </div>

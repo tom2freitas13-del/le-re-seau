@@ -9,7 +9,7 @@ import BottomNav from '@/components/BottomNav';
 
 interface Notification {
   id: string;
-  type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined';
+  type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal';
   title: string;
   body: string | null;
   link: string;
@@ -25,6 +25,8 @@ const TYPE_ICON: Record<Notification['type'], typeof Bell> = {
   post_commented: MessageSquare,
   report_resolved: ShieldCheck,
   activity_joined: Calendar,
+  moderation_decision: ShieldCheck,
+  moderation_appeal: ShieldCheck,
 };
 
 // Historique persistant, volontairement limité aux interactions directes
@@ -119,7 +121,7 @@ export default function Notifications() {
         ) : (
           <div className="space-y-2">
             {notifications.map(n => {
-              const Icon = TYPE_ICON[n.type];
+              const Icon = TYPE_ICON[n.type] ?? Bell;
               return (
                 <button key={n.id} onClick={() => handleOpen(n)}
                   className={`w-full text-left rounded-2xl p-4 flex items-start gap-3 transition-colors ${n.read ? 'bg-card border border-border/50' : 'bg-ocean-light border border-primary/10'}`}>

@@ -13,7 +13,7 @@ export interface Database {
         Row: {
           id: string;
           user_id: string;
-          type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined';
+          type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal';
           title: string;
           body: string | null;
           link: string;
@@ -923,6 +923,47 @@ export interface Database {
           group_id: string | null; group_name: string | null;
           reason: string; details: string | null; reported_at: string;
         }[];
+      };
+      moderate_remove: {
+        Args: { ttype: string; tid: string; ground: string; explanation: string; report?: string };
+        Returns: undefined;
+      };
+      moderate_suspend: {
+        Args: { target: string; ground: string; explanation: string; report?: string };
+        Returns: undefined;
+      };
+      moderate_warn: {
+        Args: { target: string; ground: string; explanation: string; report?: string };
+        Returns: undefined;
+      };
+      moderate_restore: {
+        Args: { target: string };
+        Returns: undefined;
+      };
+      my_moderation_decisions: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; kind: 'content_removed' | 'warning' | 'account_suspended'; ground: string; explanation: string;
+          content_type: string | null; content_excerpt: string | null; created_at: string; lifted_at: string | null;
+          appeal_text: string | null; appealed_at: string | null; appeal_status: 'pending' | 'upheld' | 'overturned' | null;
+          appeal_answer: string | null; appeal_answered_at: string | null;
+        }[];
+      };
+      appeal_moderation_decision: {
+        Args: { decision: string; message: string };
+        Returns: undefined;
+      };
+      admin_pending_appeals: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; user_id: string; user_name: string | null; kind: 'content_removed' | 'warning' | 'account_suspended';
+          ground: string; explanation: string; content_type: string | null; content_excerpt: string | null; created_at: string;
+          appeal_text: string; appealed_at: string; decided_by_name: string | null; can_answer: boolean;
+        }[];
+      };
+      answer_moderation_appeal: {
+        Args: { decision: string; overturn: boolean; answer: string };
+        Returns: undefined;
       };
       admin_zone_moderators: {
         Args: { zid: string };

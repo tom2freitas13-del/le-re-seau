@@ -23,6 +23,7 @@ import MessageLikeReadRow from '@/components/MessageLikeReadRow';
 import { useLongPress } from '@/lib/useLongPress';
 import MiniProfileModal from '@/components/MiniProfileModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { RemoveContentDialog } from '@/components/ModerationDialog';
 import ImageLightbox from '@/components/ImageLightbox';
 import MemberPicker from '@/components/MemberPicker';
 import { addGroupMembers, type PickableMember } from '@/lib/groupMembers';
@@ -993,14 +994,18 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
         />
       )}
 
-      {confirmDeleteId && (
+      {confirmDeleteId && (messages.find(m => m.id === confirmDeleteId)?.user_id === user?.id ? (
         <ConfirmDialog
           message={t('salonView.confirmDeleteMessage')}
           confirming={deletingMessage}
           onCancel={() => setConfirmDeleteId(null)}
           onConfirm={() => handleDeleteMessage(confirmDeleteId)}
         />
-      )}
+      ) : (
+        <RemoveContentDialog type="salon_message" id={confirmDeleteId}
+          onRemoved={() => setMessages(prev => prev.filter(m => m.id !== confirmDeleteId))}
+          onClose={() => setConfirmDeleteId(null)} />
+      ))}
     </div>
   );
 }
@@ -1340,14 +1345,18 @@ function ForumView({ onBack }: { onBack: () => void }) {
 
       {profileModalUserId && <MiniProfileModal userId={profileModalUserId} onClose={() => setProfileModalUserId(null)} />}
 
-      {confirmDeletePostId && (
+      {confirmDeletePostId && (posts.find(p => p.id === confirmDeletePostId)?.author_id === user?.id ? (
         <ConfirmDialog
           message={t('forumView.confirmDeletePost')}
           confirming={deletingPost}
           onCancel={() => setConfirmDeletePostId(null)}
           onConfirm={() => handleDeletePost(confirmDeletePostId)}
         />
-      )}
+      ) : (
+        <RemoveContentDialog type="forum_post" id={confirmDeletePostId}
+          onRemoved={() => setPosts(prev => prev.filter(p => p.id !== confirmDeletePostId))}
+          onClose={() => setConfirmDeletePostId(null)} />
+      ))}
 
       {lightboxUrl && <ImageLightbox src={lightboxUrl} alt={t('forumView.postPhoto')} onClose={() => setLightboxUrl(null)} />}
 
@@ -1441,14 +1450,18 @@ function CommentsPanel({ postId, onCommentAdded }: { postId: string; onCommentAd
 
       {profileModalUserId && <MiniProfileModal userId={profileModalUserId} onClose={() => setProfileModalUserId(null)} />}
 
-      {confirmDeleteId && (
+      {confirmDeleteId && (comments.find(c => c.id === confirmDeleteId)?.author_id === user?.id ? (
         <ConfirmDialog
           message={t('commentsPanel.confirmDelete')}
           confirming={deletingComment}
           onCancel={() => setConfirmDeleteId(null)}
           onConfirm={() => handleDeleteComment(confirmDeleteId)}
         />
-      )}
+      ) : (
+        <RemoveContentDialog type="forum_comment" id={confirmDeleteId}
+          onRemoved={() => setComments(prev => prev.filter(c => c.id !== confirmDeleteId))}
+          onClose={() => setConfirmDeleteId(null)} />
+      ))}
     </div>
   );
 }

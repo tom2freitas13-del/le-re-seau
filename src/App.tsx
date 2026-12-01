@@ -41,6 +41,7 @@ const LegalNotice = lazy(() => import("./pages/LegalNotice"));
 const Admin = lazy(() => import("./pages/Admin"));
 const CityPage = lazy(() => import("./pages/CityPage"));
 const Notifications = lazy(() => import("./pages/Notifications"));
+const Decisions = lazy(() => import("./pages/Decisions"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function RouteLoading() {
@@ -106,6 +107,7 @@ function AppRoutes() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/ile-de-re/:city" element={<CityPage />} />
           <Route path="/notifications" element={<Notifications />} />
+          <Route path="/decisions" element={<Decisions />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>

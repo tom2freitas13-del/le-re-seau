@@ -5,6 +5,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { avatarFallbackInitial } from '@/lib/constants';
 import { toast } from 'sonner';
+import { RemoveContentDialog } from '@/components/ModerationDialog';
 import { ReportButton } from '@/components/ReportModal';
 
 interface Comment {
@@ -59,6 +60,8 @@ export default function FeedCommentsSheet({ postId, onClose, onCommentAdded }: F
     load();
   };
 
+  const [removingId, setRemovingId] = useState<string | null>(null);
+
   const handleDelete = async (commentId: string) => {
     const { error } = await supabase.from('feed_comments').delete().eq('id', commentId);
     if (error) { toast.error(t('feed.commentDeleteError')); return; }
@@ -95,7 +98,7 @@ export default function FeedCommentsSheet({ postId, onClose, onCommentAdded }: F
                   <p className="text-sm text-muted-foreground" style={{ fontFamily: 'Jost, sans-serif' }}>{c.content}</p>
                 </div>
                 {(c.author_id === user?.id || isAdmin) ? (
-                  <button onClick={() => handleDelete(c.id)} className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0">
+                  <button onClick={() => (c.author_id === user?.id ? handleDelete(c.id) : setRemovingId(c.id))} aria-label={t('moderation.removeTitle')} className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0">
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 ) : (
@@ -121,6 +124,7 @@ export default function FeedCommentsSheet({ postId, onClose, onCommentAdded }: F
             {t('feed.send')}
           </button>
         </div>
+        {removingId && <RemoveContentDialog type="feed_comment" id={removingId} onRemoved={load} onClose={() => setRemovingId(null)} />}
       </div>
     </div>
   );

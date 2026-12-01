@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Star, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
+import { RemoveContentDialog } from '@/components/ModerationDialog';
 import { useAuth } from '@/lib/auth-context';
 import { avatarFallbackInitial } from '@/lib/constants';
 import { cn } from '@/lib/utils';
@@ -49,7 +50,7 @@ export default function UserReviewsSection({ userId }: { userId: string }) {
   const [myRating, setMyRating] = useState(0);
   const [myComment, setMyComment] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
 
   const isSelf = user?.id === userId;
 
@@ -81,14 +82,6 @@ export default function UserReviewsSection({ userId }: { userId: string }) {
     setSubmitting(false);
     if (error) { toast.error(t('userReviews.sendError')); return; }
     toast.success(t('userReviews.sent'));
-    loadReviews();
-  };
-
-  const handleDelete = async (reviewId: string) => {
-    setDeletingId(reviewId);
-    const { error } = await supabase.from('user_reviews').delete().eq('id', reviewId);
-    setDeletingId(null);
-    if (error) { toast.error(t('userReviews.deleteError')); return; }
     loadReviews();
   };
 
@@ -152,9 +145,8 @@ export default function UserReviewsSection({ userId }: { userId: string }) {
                 )}
               </div>
               {isAdmin && (
-                <button onClick={() => handleDelete(r.id)} disabled={deletingId === r.id}
-                  title={t('userReviews.deleteModeration')}
-                  className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 disabled:opacity-50">
+                <button onClick={() => setRemovingId(r.id)} title={t('userReviews.deleteModeration')} aria-label={t('userReviews.deleteModeration')}
+                  className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0">
                   <Trash2 className="h-4 w-4" />
                 </button>
               )}
@@ -162,6 +154,7 @@ export default function UserReviewsSection({ userId }: { userId: string }) {
           ))
         )}
       </div>
+      {removingId && <RemoveContentDialog type="user_review" id={removingId} onRemoved={loadReviews} onClose={() => setRemovingId(null)} />}
     </div>
   );
 }

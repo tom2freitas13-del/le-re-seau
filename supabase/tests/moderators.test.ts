@@ -61,7 +61,8 @@ describe('zone moderators', () => {
     it('can delete public content of their zone only', async () => {
       const here = (await one<{ id: string }>(`insert into public.salon_messages (salon, user_id, content) values ('general', $1, 'x') returning id`, [rodezMember])).id;
       const there = (await one<{ id: string }>(`insert into public.salon_messages (salon, user_id, content) values ('general', $1, 'y') returning id`, [reMember])).id;
-      await asMod(() => db.query(`delete from public.salon_messages where id = any($1)`, [[here, there]]));
+      await asMod(() => db.query(`select public.moderate_remove('salon_message', $1, 'spam', 'Publicité répétée dans le salon.')`, [here]));
+      await expect(asMod(() => db.query(`select public.moderate_remove('salon_message', $1, 'spam', 'Publicité répétée dans le salon.')`, [there]))).rejects.toThrow(/hors de ta zone/);
       expect(await count(`select 1 from public.salon_messages where id = $1`, [here])).toBe(0);
       expect(await count(`select 1 from public.salon_messages where id = $1`, [there])).toBe(1);
     });
@@ -69,7 +70,7 @@ describe('zone moderators', () => {
     it('can delete comments under a post of their zone', async () => {
       const post = (await one<{ id: string }>(`insert into public.feed_posts (author_id, photo_url) values ($1, 'p.jpg') returning id`, [rodezMember])).id;
       const comment = (await one<{ id: string }>(`insert into public.feed_comments (post_id, author_id, content) values ($1, $2, 'nul') returning id`, [post, reMember])).id;
-      await asMod(() => db.query(`delete from public.feed_comments where id = $1`, [comment]));
+      await asMod(() => db.query(`select public.moderate_remove('feed_comment', $1, 'harcelement', 'Commentaire insultant.')`, [comment]));
       expect(await count(`select 1 from public.feed_comments where id = $1`, [comment])).toBe(0);
     });
 

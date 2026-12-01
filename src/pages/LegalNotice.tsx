@@ -37,6 +37,13 @@ export default function LegalNotice() {
         </section>
 
         <section className="space-y-2">
+          <h2 className="font-display text-lg font-semibold">{t('legalNotice.dsaTitle')}</h2>
+          <p className="text-sm text-foreground/80 leading-relaxed">
+            {t('legalNotice.dsaBody')}
+          </p>
+        </section>
+
+        <section className="space-y-2">
           <h2 className="font-display text-lg font-semibold">{t('legalNotice.hostingTitle')}</h2>
           <p className="text-sm text-foreground/80 leading-relaxed">
             {t('legalNotice.hostingBody')}
