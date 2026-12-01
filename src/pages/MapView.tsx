@@ -11,6 +11,8 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import PoiDetailModal from '@/components/PoiDetailModal';
 import { Map as MapIcon, Calendar, MapPin, Users, X, List, Plus, Compass } from 'lucide-react';
 import { ACTIVITY_CATEGORIES } from '@/lib/constants';
+import { placeStyle } from '@/lib/places';
+import { outingCategoriesFor } from '@/lib/salons';
 import { cn } from '@/lib/utils';
 import { localDateKey } from '@/lib/dates';
 
@@ -39,6 +41,7 @@ interface Poi {
   longitude: number;
   image_url: string | null;
   website_url: string | null;
+  source: 'manual' | 'ign';
   route_waypoints: number[][] | null;
 }
 
@@ -54,17 +57,6 @@ const CATEGORY_COLOR: Record<string, string> = {
   marche: '#8a5cb3',
   festival: '#c2477a',
   autre: '#6b7280',
-};
-
-const POI_EMOJI: Record<string, string> = {
-  surf: '🏄',
-  apero: '🍹',
-  sport: '🎾',
-  plage: '🏖️',
-  velo: '🚴',
-  marche: '🌙',
-  festival: '🎷',
-  bateau: '⛵',
 };
 
 function createMarkerIcon(category: string | null) {
@@ -84,7 +76,7 @@ function createMarkerIcon(category: string | null) {
 // Marqueur rond (pas en goutte) pour distinguer visuellement les spots connus
 // des activités créées par les membres.
 function createPoiIcon(category: string) {
-  const emoji = POI_EMOJI[category] || '📍';
+  const { emoji } = placeStyle(category);
   return L.divIcon({
     className: 'custom-poi-marker',
     html: `<div style="background:#fffdf8;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.35);border:2.5px solid #da9b2f;">
@@ -144,7 +136,7 @@ function LeafletMap({ center, zoom, activities, pois, activeRoute, onSelectActiv
 
 export default function MapView() {
   const { t, i18n } = useTranslation();
-  const { user, loading: authLoading, zone } = useAuth();
+  const { user, loading: authLoading, zone, isMinor } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activities, setActivities] = useState<MapActivity[]>([]);
@@ -264,7 +256,7 @@ export default function MapView() {
               style={{ fontFamily: 'Jost, sans-serif' }}>
               {t('mapView.all')}
             </button>
-            {ACTIVITY_CATEGORIES.map(c => (
+            {outingCategoriesFor(ACTIVITY_CATEGORIES, zone, isMinor).map(c => (
               <button key={c.value} onClick={() => setCategoryFilter(categoryFilter === c.value ? null : c.value)}
                 className={cn('rounded-full px-3.5 py-1.5 text-xs font-medium transition-all flex-shrink-0',
                   categoryFilter === c.value ? 'bg-primary text-white' : 'bg-secondary text-muted-foreground')}

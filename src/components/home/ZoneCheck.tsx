@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { CheckCircle2, Hourglass } from 'lucide-react';
 import type { Commune } from '@/lib/communes';
 import { clearPendingCommune, readPendingCommune, savePendingCommune } from '@/lib/pendingCommune';
+import { atPlace } from '@/lib/frenchNames';
 import { findZoneOfCommune } from '@/lib/zoneLookup';
 import CommunePicker from '@/components/CommunePicker';
 
@@ -69,7 +70,7 @@ export default function ZoneCheck() {
         {result.kind === 'waiting' && commune && (
           <p className="flex items-start gap-2">
             <Hourglass className="h-5 w-5 flex-shrink-0 text-gold" aria-hidden="true" />
-            <span>{t('home.zoneCheck.waiting', { commune: commune.name })}</span>
+            <span>{t('home.zoneCheck.waiting', { commune: commune.name, atCommune: atPlace(commune.name) })}</span>
           </p>
         )}
         {result.kind === 'error' && <p>{t('home.zoneCheck.error')}</p>}

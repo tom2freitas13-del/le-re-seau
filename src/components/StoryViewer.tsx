@@ -6,6 +6,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { avatarFallbackInitial } from '@/lib/constants';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { AttachmentImage } from '@/components/Attachment';
 
 export interface StoryItem {
   id: string;
@@ -208,7 +209,7 @@ export default function StoryViewer({ groups, startGroupIndex, onClose }: {
         <button className="absolute right-0 top-0 h-full w-1/2 z-10" onClick={goNextStory} aria-label={t('storyViewer.next')} />
 
         {story.image_url ? (
-          <img src={story.image_url} alt="" className="max-h-full max-w-full object-contain" />
+          <AttachmentImage address={story.image_url} alt="" className="max-h-full max-w-full object-contain" />
         ) : (
           <div className="h-full w-full flex items-center justify-center p-8" style={{ background: story.background_color || 'linear-gradient(135deg, hsl(196 60% 32%), hsl(200 65% 18%))' }}>
             <p className="text-white text-center font-display text-2xl font-semibold break-words" style={{ textShadow: '0 1px 8px rgba(0,0,0,0.3)' }}>

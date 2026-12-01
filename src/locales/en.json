@@ -1,5 +1,6 @@
 {
   "common": {
+    "fileUnavailable": "File unavailable",
     "loading": "Loading...",
     "save": "Save",
     "cancel": "Cancel",
@@ -74,6 +75,22 @@
     "autre": "Other"
   },
   "salons": {
+    "sorties": {
+      "label": "Going out",
+      "desc": "Concerts, films, markets, weekend ideas"
+    },
+    "sport": {
+      "label": "Sport",
+      "desc": "Partners, matches, clubs"
+    },
+    "randonnee": {
+      "label": "Hiking",
+      "desc": "Walks, trails, going together"
+    },
+    "animaux": {
+      "label": "Pets",
+      "desc": "Walks, pet sitting, lost pets"
+    },
     "plage": { "label": "Beach", "desc": "Spots, conditions, beach tips" },
     "velo": { "label": "Cycling", "desc": "Routes, rides, rentals" },
     "surf": { "label": "Surf", "desc": "Sessions, weather, secret spots" },
@@ -84,6 +101,10 @@
     "general": { "label": "General", "desc": "Free-flowing chat among neighbours" }
   },
   "activityCategories": {
+    "parc": "Park",
+    "nature": "Nature",
+    "culture": "Culture",
+    "patrimoine": "Heritage",
     "plage": "Beach",
     "velo": "Cycling",
     "surf": "Surf",
@@ -92,7 +113,7 @@
     "randonnee": "Hiking",
     "sport": "Sport",
     "autre": "Other",
-    "marche": "Night market",
+    "marche": "Market",
     "festival": "Festival"
   },
   "reportReasons": {
@@ -439,7 +460,7 @@
     "moderationAccessTitle": "Private messages and moderation",
     "moderationAccessBody": "Your private and group messages are not read on a routine basis. Solely when handling a report, and to keep the community safe (in particular protecting minors), the site operator may access the content concerned, including private conversations. Legal basis: legitimate interest (Article 6(1)(f) GDPR) in the security of the service. Such access is limited to what is strictly necessary and is logged (date and identifier of the person who viewed it). Within the app, only the conversation concerned by a pending report can be opened, and this access ends as soon as the report is handled. You may object to this processing by writing to us; we will review your request against security requirements.",
     "retentionTitle": "Retention period",
-    "retentionBody": "Your data is kept as long as your account is active. If you delete your account, your data is permanently erased, except for anything we would be legally required to keep longer (for example while a report is being handled). The moderation access log is kept for at most 12 months. A moderation decision (reason, excerpt of the removed content, objection) is kept for 12 months or, for an account suspension, 12 months after it is lifted. A moderator application is kept for 12 months after our answer.",
+    "retentionBody": "Your data is kept as long as your account is active. If you delete your account, your data is permanently erased, except for anything we would be legally required to keep longer (for example while a report is being handled). The moderation access log is kept for at most 12 months. A moderation decision (reason, excerpt of the removed content, objection) is kept for 12 months or, for an account suspension, 12 months after it is lifted. A moderator application is kept for 12 months after our answer. A deleted photo or voice message is erased from our servers within 48 hours.",
     "hostingTitle": "Hosting and subprocessors",
     "hostingBody": "The application is hosted on Cloudflare Pages and uses Supabase for authentication, the database, and photo storage. No data is resold to third parties.",
     "servicesTitle": "Services contacted by your browser",
@@ -943,6 +964,7 @@
     "deleteModeration": "Delete this review (moderation)"
   },
   "newActivity": {
+    "adultsOnly": "Drinks are for people aged {{age}} and over.",
     "title": "Create an activity",
     "addPhoto": "Add a photo (optional)",
     "photoPreview": "Preview",
@@ -1077,6 +1099,8 @@
     "convLoadError": "Could not load conversations.",
     "convAccessError": "Conversation not opened: no pending report, or the access could not be logged.",
     "zones": {
+      "salonsTitle": "Chat rooms",
+      "salonsHint": "A few busy rooms beat many empty ones. Removing a room keeps its messages. Beach, surf and boating also offer these kinds of outings. Drinks is for adults only.",
       "sourceDepartment": "Department",
       "departmentSearchLabel": "Search a department",
       "departmentSearchPlaceholder": "Department name or number",
@@ -1474,5 +1498,34 @@
     "acceptApplication": "Appoint",
     "accepted": "Moderator appointed.",
     "refused": "Application declined."
+  },
+  "places": {
+    "title_one": "{{count}} place in this area",
+    "title_other": "{{count}} places in this area",
+    "hint": "They appear on the map, in \"Highlights\" and on the public pages of towns. A few useful places beat a long list.",
+    "importedList_one": "{{count}} imported place",
+    "importedList_other": "{{count}} imported places",
+    "remove": "Remove {{name}}",
+    "removeConfirm": "Remove \"{{name}}\"? Reviews left on this place will be deleted.",
+    "removeError": "The place could not be removed.",
+    "needCommunes": "Add towns to the area first.",
+    "where": "Where to search",
+    "wholeZone": "Whole area",
+    "what": "What to search",
+    "search": "Search places",
+    "searching": "Searching…",
+    "searchError": "The national map (IGN) did not answer. Try again in a moment.",
+    "nothing": "No place found.",
+    "found_one": "{{count}} place found. The most important are ticked.",
+    "found_other": "{{count}} places found. The most important are ticked.",
+    "checkAll": "Tick all",
+    "uncheckAll": "Untick all",
+    "import_one": "Import {{count}} place",
+    "import_other": "Import {{count}} places",
+    "tooMany": "{{max}} places at most at a time.",
+    "importError": "The import did not work.",
+    "imported_one": "{{count}} place added, {{skipped}} already there or outside the area.",
+    "imported_other": "{{count}} places added, {{skipped}} already there or outside the area.",
+    "credit": "Places: IGN, BD TOPO®, Etalab open licence."
   }
 }

@@ -71,6 +71,7 @@ describe('commune page', () => {
     open('/rodez/rodez');
     expect(await screen.findByText('20 membres du Ré-seau vivent ou passent du temps à Rodez')).toBeInTheDocument();
     expect(sb.calls.some(c => c.name === 'points_of_interest' && c.op === 'eq' && c.args[0] === 'zone_id' && c.args[1] === 'z')).toBe(true);
+    expect(sb.calls.some(c => c.name === 'points_of_interest' && c.op === 'eq' && c.args[0] === 'commune_code' && c.args[1] === '1')).toBe(true);
     expect(robots()).toBeNull();
   });
 

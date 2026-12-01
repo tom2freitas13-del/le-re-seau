@@ -14,7 +14,7 @@ const doc = (html: string) => new DOMParser().parseFromString(html, 'text/html')
 
 const DATA: BuildData = {
   members: 291,
-  pois: [{ id: 'p1', zone_id: 'z2', address: 'Place du Bourg, 12000 Rodez', name: 'Cathédrale', category: 'marche', description: 'Grès rose </script><b>x</b>', description_en: null }],
+  pois: [{ id: 'p1', zone_id: 'z2', commune_code: '12202', source: 'ign', name: 'Cathédrale', category: 'marche', description: 'Grès rose </script><b>x</b>', description_en: null }],
   zones: [
     { ...FALLBACK.zones[0], communes: FALLBACK.zones[0].communes.map(c => ({ ...c, member_count: c.name === 'Loix' ? 12 : 0 })) },
     { id: 'z2', slug: 'rodez', name: 'Rodez', status: 'open', member_count: 60, communes: [

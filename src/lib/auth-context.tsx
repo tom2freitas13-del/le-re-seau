@@ -3,6 +3,7 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { LANGUAGE_STORAGE_KEY, setLanguage } from '@/lib/i18n';
+import { isMinor as isMinorAge } from '@/lib/minors';
 
 export type Zone = Database['public']['Tables']['zones']['Row'];
 
@@ -24,6 +25,8 @@ interface AuthContextType {
   refreshZone: () => Promise<void>;
   // Signed-in member who never declared an age (see AgeGate).
   needsAge: boolean;
+  // Declared age under 18 (see lib/minors).
+  isMinor: boolean;
   ageSaved: (age: number) => void;
   // Zones dont l'utilisateur est modérateur (nommé par un admin, migration zone_moderators).
   moderatedZoneIds: string[];
@@ -47,6 +50,7 @@ export const VISITOR: AuthContextType = {
   zone: null,
   refreshZone: async () => {},
   needsAge: false,
+  isMinor: false,
   ageSaved: () => {},
   moderatedZoneIds: [],
   isModerator: false,
@@ -77,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const next = data?.[0] ?? null;
     // Évite de re-rendre toute l'appli (et de relancer les requêtes filtrées
     // par zone) quand la zone n'a pas changé.
-    setZone(prev => (prev?.id === next?.id ? prev : next));
+    setZone(prev => (prev?.id === next?.id && prev?.salons?.join() === next?.salons?.join() ? prev : next));
   }, []);
 
   // Rechargée à chaque connexion / déconnexion (un visiteur a la zone par défaut).
@@ -175,7 +179,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, rolesLoading, isAdmin, isBanned, isOwner, zone, refreshZone, needsAge: !!user && age === null, ageSaved: setAge, moderatedZoneIds, isModerator, canModerate, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, rolesLoading, isAdmin, isBanned, isOwner, zone, refreshZone, needsAge: !!user && age === null, isMinor: !!user && isMinorAge(age), ageSaved: setAge, moderatedZoneIds, isModerator, canModerate, signOut }}>
       {children}
     </AuthContext.Provider>
   );

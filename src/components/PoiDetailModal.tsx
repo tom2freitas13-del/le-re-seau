@@ -5,7 +5,9 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { toast } from 'sonner';
 import { avatarFallbackInitial, localizedPoiDescription } from '@/lib/constants';
+import { placeStyle } from '@/lib/places';
 import { cn } from '@/lib/utils';
+import PlaceCredit from '@/components/PlaceCredit';
 import { RemoveContentDialog } from '@/components/ModerationDialog';
 
 interface Poi {
@@ -17,6 +19,7 @@ interface Poi {
   address: string;
   image_url: string | null;
   website_url: string | null;
+  source: 'manual' | 'ign';
 }
 
 interface Review {
@@ -33,17 +36,6 @@ interface PoiDetailModalProps {
   poi: Poi;
   onClose: () => void;
 }
-
-const CATEGORY_EMOJI: Record<string, string> = {
-  surf: '🏄',
-  apero: '🍹',
-  sport: '🎾',
-  plage: '🏖️',
-  velo: '🚴',
-  marche: '🌙',
-  festival: '🎷',
-  bateau: '⛵',
-};
 
 function StarPicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
   return (
@@ -127,7 +119,7 @@ export default function PoiDetailModal({ poi, onClose }: PoiDetailModalProps) {
         ) : (
           <div className="flex items-center justify-between px-5 pt-5">
             <div className="flex items-center gap-2.5">
-              <span className="text-2xl">{CATEGORY_EMOJI[poi.category] || '📍'}</span>
+              <span className="text-2xl">{placeStyle(poi.category).emoji}</span>
               <h2 className="font-display text-xl font-semibold">{poi.name}</h2>
             </div>
             <button onClick={onClose} className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:text-destructive transition-colors flex-shrink-0">
@@ -153,6 +145,7 @@ export default function PoiDetailModal({ poi, onClose }: PoiDetailModalProps) {
             <MapPin className="h-4 w-4 flex-shrink-0 mt-0.5" />
             <span>{poi.address}</span>
           </div>
+          {poi.source === 'ign' && <PlaceCredit />}
 
           <div className="flex flex-wrap gap-2">
             {poi.website_url && (
