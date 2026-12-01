@@ -1,9 +1,11 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft, Home, Waves } from 'lucide-react';
+import { useSeo } from '@/lib/useSeo';
 
 export default function NotFound() {
   const { t } = useTranslation();
+  useSeo('404 | Le Ré-seau', t('notFound.message'), undefined, { noindex: true });
   const navigate = useNavigate();
 
   const handleBack = () => {

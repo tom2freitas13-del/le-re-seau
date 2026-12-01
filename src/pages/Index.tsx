@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Users, Briefcase, MessageCircle, Calendar } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { usePrerendered } from '@/lib/prerender';
 import { useSeo } from '@/lib/useSeo';
 import { useZoneStatus } from '@/lib/useZoneStatus';
 import { supabase } from '@/integrations/supabase/client';
@@ -42,7 +43,7 @@ export default function Index() {
   const { user, loading } = useAuth();
   const { status, isWaiting } = useZoneStatus();
   // Donnée réelle (vue `site_stats`), jamais une constante en dur.
-  const [members, setMembers] = useState<number | null>(null);
+  const [members, setMembers] = useState<number | null>(usePrerendered<number>('members') ?? null);
 
   useSeo(t('home.metaTitle'), t('home.metaDescription'), '/');
 

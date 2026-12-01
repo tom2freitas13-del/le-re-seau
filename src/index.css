@@ -205,3 +205,8 @@
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: hsl(42 20% 80%); border-radius: 2px; }
+
+/* Build-time HTML shown until the app is ready (lib/prerender.ts). */
+.prerendered #root {
+  display: none;
+}

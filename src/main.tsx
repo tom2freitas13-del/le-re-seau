@@ -2,6 +2,7 @@ import { createRoot } from 'react-dom/client';
 import * as Sentry from '@sentry/react';
 import App from './App.tsx';
 import ErrorBoundary from './components/ErrorBoundary.tsx';
+import { showLiveApp } from './lib/prerender';
 import './lib/i18n';
 import './lib/theme';
 import './index.css';
@@ -22,6 +23,10 @@ if (sentryDsn && import.meta.env.PROD) {
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js');
 }
+
+// Never leave someone on the build-time HTML (see lib/prerender) if the app
+// cannot tell it is ready.
+setTimeout(showLiveApp, 10_000);
 
 createRoot(document.getElementById('root')!).render(
   <ErrorBoundary fallbackTitle="Un problème est survenu" fallbackMessage="Rechargez la page pour réessayer.">

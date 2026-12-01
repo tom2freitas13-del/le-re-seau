@@ -139,7 +139,7 @@ describe('private conversations are only readable to handle a report', () => {
     const extra = await msg(bob, alice, 'à supprimer');
     await report(alice, 'profile', bob, bob);
     await openPair(owner, alice, bob);
-    await asUser(db, owner, () => db.query(`delete from public.messages where id = $1`, [extra]));
+    await asUser(db, owner, () => db.query(`select public.moderate_remove('message', $1, 'harcelement', 'Insultes répétées.')`, [extra]));
     expect(await readPair(owner, alice, bob)).toEqual(['insulte', 'stop']);
   });
 

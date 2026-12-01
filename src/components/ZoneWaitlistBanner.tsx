@@ -47,6 +47,9 @@ export default function ZoneWaitlistBanner({ status, isWaiting }: { status: Zone
           {t('waitlist.changeCommune')}
         </Link>
       </div>
+      <Link to="/become-moderator" className="inline-flex min-h-10 items-center text-sm font-medium text-primary underline underline-offset-4">
+        {t('becomeModerator.waitlistLink')}
+      </Link>
     </section>
   );
 }

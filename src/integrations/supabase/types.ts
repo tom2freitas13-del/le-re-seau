@@ -13,7 +13,7 @@ export interface Database {
         Row: {
           id: string;
           user_id: string;
-          type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined';
+          type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened' | 'moderator_application' | 'moderator_answer';
           title: string;
           body: string | null;
           link: string;
@@ -43,6 +43,7 @@ export interface Database {
           latitude: number;
           longitude: number;
           default_zoom: number;
+          opened_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -923,6 +924,91 @@ export interface Database {
           group_id: string | null; group_name: string | null;
           reason: string; details: string | null; reported_at: string;
         }[];
+      };
+      public_zones: {
+        Args: { only_slug?: string };
+        Returns: {
+          id: string; slug: string; name: string; status: 'open' | 'waitlist'; member_count: number;
+          communes: { code: string; name: string; department_code: string; latitude: number; longitude: number; member_count: number; place_count: number }[];
+        }[];
+      };
+      admin_zone_stats: {
+        Args: { zid: string };
+        Returns: {
+          members: number; new_30d: number; active_7d: number; active_30d: number; older_members: number; older_active_30d: number;
+          activities_30d: number; upcoming_activities: number; posts_30d: number;
+        }[];
+      };
+      admin_department_demand: {
+        Args: Record<string, never>;
+        Returns: { department_code: string; member_count: number; commune_count: number }[];
+      };
+      apply_as_moderator: {
+        Args: { motivation: string };
+        Returns: undefined;
+      };
+      withdraw_moderator_application: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
+      my_moderator_application: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; status: 'pending' | 'accepted' | 'declined' | 'withdrawn'; zone_name: string | null; motivation: string;
+          answer: string | null; created_at: string; decided_at: string | null;
+        }[];
+      };
+      admin_moderator_applications: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; user_id: string; user_name: string | null; age: number; commune_name: string | null; department_code: string | null;
+          zone_id: string | null; zone_name: string | null; motivation: string; created_at: string; member_since: string; decisions: number;
+        }[];
+      };
+      answer_moderator_application: {
+        Args: { application: string; accept: boolean; answer: string; zid?: string };
+        Returns: undefined;
+      };
+      moderate_remove: {
+        Args: { ttype: string; tid: string; ground: string; explanation: string; report?: string };
+        Returns: undefined;
+      };
+      moderate_suspend: {
+        Args: { target: string; ground: string; explanation: string; report?: string };
+        Returns: undefined;
+      };
+      moderate_warn: {
+        Args: { target: string; ground: string; explanation: string; report?: string };
+        Returns: undefined;
+      };
+      moderate_restore: {
+        Args: { target: string };
+        Returns: undefined;
+      };
+      my_moderation_decisions: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; kind: 'content_removed' | 'warning' | 'account_suspended'; ground: string; explanation: string;
+          content_type: string | null; content_excerpt: string | null; created_at: string; lifted_at: string | null;
+          appeal_text: string | null; appealed_at: string | null; appeal_status: 'pending' | 'upheld' | 'overturned' | null;
+          appeal_answer: string | null; appeal_answered_at: string | null;
+        }[];
+      };
+      appeal_moderation_decision: {
+        Args: { decision: string; message: string };
+        Returns: undefined;
+      };
+      admin_pending_appeals: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; user_id: string; user_name: string | null; kind: 'content_removed' | 'warning' | 'account_suspended';
+          ground: string; explanation: string; content_type: string | null; content_excerpt: string | null; created_at: string;
+          appeal_text: string; appealed_at: string; decided_by_name: string | null; can_answer: boolean;
+        }[];
+      };
+      answer_moderation_appeal: {
+        Args: { decision: string; overturn: boolean; answer: string };
+        Returns: undefined;
       };
       admin_zone_moderators: {
         Args: { zid: string };

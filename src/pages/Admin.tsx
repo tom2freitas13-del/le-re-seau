@@ -3,14 +3,16 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ShieldCheck, ArrowLeft, Check, X, Ban, ShieldOff, Store, Search, BarChart3, MessagesSquare, MapPinned } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, Check, X, Ban, ShieldOff, Store, Search, BarChart3, MessagesSquare, MapPinned, Trash2, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 import { REPORT_REASONS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import AdminStatsPanel from '@/components/AdminStatsPanel';
 import AdminConversationsPanel from '@/components/AdminConversationsPanel';
 import AdminZonesPanel from '@/components/AdminZonesPanel';
-import ConfirmDialog from '@/components/ConfirmDialog';
+import AppealsPanel from '@/components/AppealsPanel';
+import ModerationDialog, { RemoveContentDialog } from '@/components/ModerationDialog';
+import { ModeratedContent, restoreMember, suspendMember, warnMember } from '@/lib/moderation';
 
 interface Report {
   id: string;
@@ -58,10 +60,8 @@ export default function Admin() {
   const [proResults, setProResults] = useState<ProSearchResult[]>([]);
   const [proSearching, setProSearching] = useState(false);
   const [proUpdatingId, setProUpdatingId] = useState<string | null>(null);
-  // Bannir est irréversible côté vécu utilisateur (la personne est éjectée) :
-  // on demande une confirmation. Débannir reste direct.
-  const [confirmBanId, setConfirmBanId] = useState<string | null>(null);
-  const [banning, setBanning] = useState(false);
+  // Every measure asks for a reason, sent to the member; lifting a suspension is direct.
+  const [measure, setMeasure] = useState<{ kind: 'remove' | 'warn' | 'suspend'; report: Report } | null>(null);
 
   // Récupère un aperçu du contenu signalé, table par table selon target_type.
   // 'profile' n'a pas besoin d'aperçu, le nom de la personne suffit.
@@ -157,21 +157,22 @@ export default function Admin() {
     toast.success(status === 'reviewed' ? t('admin.reportReviewed') : t('admin.reportDismissed'));
   };
 
-  const doToggleBan = async (targetUserId: string) => {
-    const currentlyBanned = bannedStatus[targetUserId];
-    setBanning(true);
-    const { error } = await supabase.from('profiles').update({ is_banned: !currentlyBanned }).eq('user_id', targetUserId);
-    setBanning(false);
-    setConfirmBanId(null);
-    if (error) { toast.error(t('admin.banStatusError')); return; }
-    setBannedStatus(prev => ({ ...prev, [targetUserId]: !currentlyBanned }));
-    toast.success(currentlyBanned ? t('admin.userUnbanned') : t('admin.userBanned'));
+  const restore = async (targetUserId: string) => {
+    if (!await restoreMember(targetUserId)) { toast.error(t('moderation.failed')); return; }
+    setBannedStatus(prev => ({ ...prev, [targetUserId]: false }));
+    toast.success(t('moderation.restored'));
   };
 
-  const toggleBan = (targetUserId: string) => {
-    // Débannir : direct. Bannir : passe par la confirmation.
-    if (bannedStatus[targetUserId]) { doToggleBan(targetUserId); return; }
-    setConfirmBanId(targetUserId);
+  // Suspending or warning someone handles the report at the same time.
+  const decide = async (ground: Parameters<typeof suspendMember>[1]['ground'], explanation: string) => {
+    if (!measure?.report.target_user_id) return false;
+    const { kind, report } = measure;
+    const act = kind === 'suspend' ? suspendMember : warnMember;
+    const done = await act(report.target_user_id, { ground, explanation, reportId: report.id });
+    if (!done) { toast.error(t('moderation.failed')); return false; }
+    toast.success(t(kind === 'suspend' ? 'moderation.suspended' : 'moderation.warned'));
+    loadReports();
+    return true;
   };
 
   const searchPro = async (query: string) => {
@@ -298,6 +299,7 @@ export default function Admin() {
         )}
 
         {section === 'reports' && <>
+        {isAdmin && <AppealsPanel />}
         {/* Filtres */}
         <div className="flex gap-2 mb-6 overflow-x-auto">
           {([
@@ -383,14 +385,26 @@ export default function Admin() {
                           className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-full bg-secondary text-muted-foreground">
                           <X className="h-3.5 w-3.5" /> {t('admin.dismiss')}
                         </button>
+                        {report.target_type !== 'profile' && reportedContent[report.target_id] && (
+                          <button onClick={() => setMeasure({ kind: 'remove', report })}
+                            className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-full bg-sand-light text-foreground">
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> {t('moderation.removeTitle')}
+                          </button>
+                        )}
+                        {report.target_user_id && (
+                          <button onClick={() => setMeasure({ kind: 'warn', report })}
+                            className="flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-full bg-sand-light text-foreground">
+                            <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> {t('moderation.warn')}
+                          </button>
+                        )}
                       </>
                     )}
                     {report.target_user_id && isAdmin && (
-                      <button onClick={() => toggleBan(report.target_user_id!)}
+                      <button onClick={() => (isBanned ? restore(report.target_user_id!) : setMeasure({ kind: 'suspend', report }))}
                         className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-full',
                           isBanned ? 'bg-secondary text-muted-foreground' : 'bg-destructive/10 text-destructive')}>
                         {isBanned ? <ShieldOff className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
-                        {isBanned ? t('admin.unban') : t('admin.ban')}
+                        {isBanned ? t('moderation.restore') : t('admin.ban')}
                       </button>
                     )}
                   </div>
@@ -402,15 +416,24 @@ export default function Admin() {
         </>}
       </div>
 
-      {confirmBanId && (
-        <ConfirmDialog
-          message={t('admin.confirmBan', { name: targetNames[confirmBanId] || t('admin.defaultUser') })}
-          confirmLabel={t('admin.ban')}
-          confirming={banning}
-          onCancel={() => setConfirmBanId(null)}
-          onConfirm={() => doToggleBan(confirmBanId)}
+      {measure && (measure.kind === 'remove' ? (
+        <RemoveContentDialog
+          type={measure.report.target_type as ModeratedContent}
+          id={measure.report.target_id}
+          reportId={measure.report.id}
+          onRemoved={loadReports}
+          onClose={() => setMeasure(null)}
         />
-      )}
+      ) : (
+        <ModerationDialog
+          title={t(measure.kind === 'suspend' ? 'moderation.suspendTitle' : 'moderation.warnTitle', {
+            name: targetNames[measure.report.target_user_id ?? ''] || t('admin.defaultUser'),
+          })}
+          confirmLabel={t(measure.kind === 'suspend' ? 'moderation.suspend' : 'moderation.warn')}
+          onConfirm={decide}
+          onClose={() => setMeasure(null)}
+        />
+      ))}
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import BottomNav from '@/components/BottomNav';
+import { RemoveContentDialog } from '@/components/ModerationDialog';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Plus, Calendar, MapPin, Users, Trash2, Map as MapIcon, MessageCircle, Share2 } from 'lucide-react';
@@ -98,6 +99,7 @@ export default function Activities() {
   const [myParticipations, setMyParticipations] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [removingId, setRemovingId] = useState<string | null>(null);
   const [groupUnread, setGroupUnread] = useState<Record<string, number>>({});
   const [highlightedId, setHighlightedId] = useState<string | null>(null);
   const [myAge, setMyAge] = useState<number | null>(null);
@@ -307,9 +309,8 @@ export default function Activities() {
   };
 
   // BUG FIX (#6) : suppression de sa propre activité désormais possible.
-  // Les admins peuvent aussi supprimer n'importe quelle activité (modération) —
-  // la policy RLS l'autorise, donc on ne filtre pas sur author_id ici pour
-  // ne pas bloquer silencieusement la suppression par un admin.
+  // La modération retire l'activité d'un autre membre avec un motif
+  // (RemoveContentDialog), jamais par cette suppression directe.
   const handleDelete = async (id: string) => {
     if (!user) return;
     setDeletingId(id);
@@ -516,7 +517,7 @@ export default function Activities() {
                       </button>
                       {canDelete ? (
                         <button
-                          onClick={() => handleDelete(activity.id)}
+                          onClick={() => (isMine ? handleDelete(activity.id) : setRemovingId(activity.id))}
                           disabled={deletingId === activity.id}
                           title={isMine ? t('activities.deleteMine') : t('activities.deleteModeration')}
                           className="h-9 w-9 rounded-full glass flex items-center justify-center text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50">
@@ -631,6 +632,11 @@ export default function Activities() {
           </div>
         )}
       </div>
+      {removingId && (
+        <RemoveContentDialog type="activity" id={removingId}
+          onRemoved={() => setActivities(prev => prev.filter(a => a.id !== removingId))}
+          onClose={() => setRemovingId(null)} />
+      )}
       <BottomNav />
     </div>
   );

@@ -54,7 +54,7 @@ describe('privileged profile columns', () => {
   });
 
   it('an admin can still ban a member', async () => {
-    await asUser(db, admin, () => db.query(`update public.profiles set is_banned = true where user_id = $1`, [member]));
+    await asUser(db, admin, () => db.query(`select public.moderate_suspend($1, 'spam', 'Publicité répétée.')`, [member]));
     const { rows } = await db.query<{ is_banned: boolean }>(`select is_banned from public.profiles where user_id = $1`, [member]);
     expect(rows[0].is_banned).toBe(true);
   });

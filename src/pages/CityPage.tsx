@@ -1,16 +1,18 @@
 import { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Users, MapPin, ExternalLink } from 'lucide-react';
+import { Users } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { supabase } from '@/integrations/supabase/client';
-import { useSeo } from '@/lib/useSeo';
-import { findCityBySlug, CITY_CONTENT } from '@/lib/cityContent';
+import { SITE_URL, useSeo } from '@/lib/useSeo';
+import { usePrerendered } from '@/lib/prerender';
+import { PublicCommune, PublicZone, isIndexable, nearbyCommunes, ownText } from '@/lib/publicZones';
 import { localizedPoiDescription } from '@/lib/constants';
-import BottomNav from '@/components/BottomNav';
+import PublicPage, { PublicCta } from '@/components/PublicPage';
+import ZoneLoader from '@/components/ZoneLoader';
 import NotFound from '@/pages/NotFound';
 
-interface NearbyPoi {
+export interface NearbyPoi {
   id: string;
   name: string;
   category: string;
@@ -22,128 +24,119 @@ const CATEGORY_EMOJI: Record<string, string> = {
   surf: '🏄', apero: '🍹', sport: '🎾', plage: '🏖️', velo: '🚴', marche: '🌙', festival: '🎷', bateau: '⛵',
 };
 
+/** Public page of a commune: /:zone/:commune */
 export default function CityPage() {
-  const { city } = useParams<{ city: string }>();
+  const { zoneSlug = '', communeSlug = '' } = useParams();
+  return (
+    <ZoneLoader slug={zoneSlug}>
+      {zone => {
+        const commune = zone.communes.find(c => c.slug === communeSlug);
+        return commune ? <CommunePage key={commune.code} zone={zone} commune={commune} /> : <NotFound />;
+      }}
+    </ZoneLoader>
+  );
+}
+
+function CommunePage({ zone, commune }: { zone: PublicZone; commune: PublicCommune }) {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
   const { user } = useAuth();
-  const cityData = city ? findCityBySlug(city) : undefined;
-  const [memberCount, setMemberCount] = useState(0);
-  const [pois, setPois] = useState<NearbyPoi[]>([]);
+  const prerendered = usePrerendered<NearbyPoi[]>(`pois:${commune.code}`);
+  const [pois, setPois] = useState<NearbyPoi[]>(prerendered ?? []);
 
   useEffect(() => {
-    if (!cityData) return;
-    supabase.from('city_member_counts').select('member_count').eq('city', cityData.name).maybeSingle()
-      .then(({ data }) => setMemberCount(data?.member_count || 0));
+    let cancelled = false;
     supabase.from('points_of_interest').select('id, name, category, description, description_en')
-      .ilike('address', `%${cityData.name}%`).limit(4)
-      .then(({ data }) => setPois(data || []));
-  }, [cityData]);
+      .eq('zone_id', zone.id).ilike('address', `%${commune.name}%`).order('name').limit(4)
+      .then(({ data }) => { if (!cancelled && data) setPois(data); });
+    return () => { cancelled = true; };
+  }, [zone.id, commune.name]);
 
-  const tagline = cityData ? t(`cityVillages.${cityData.slug}.tagline`) : '';
-  const description = cityData ? t(`cityVillages.${cityData.slug}.description`) : '';
+  const own = ownText(zone.slug, commune.slug);
+  const open = zone.status === 'open';
+  const path = `/${zone.slug}/${commune.slug}`;
+  const nearby = nearbyCommunes(zone, commune);
+  const tagline = own ? t(`cityVillages.${own.slug}.tagline`) : t('cityPage.tagline', { zone: zone.name });
+  const description = own
+    ? t(`cityVillages.${own.slug}.description`)
+    : t('cityPage.description', { city: commune.name, department: commune.department_code, zone: zone.name });
 
   useSeo(
-    cityData ? t('cityPage.metaTitle', { city: cityData.name }) : 'Le Ré-seau',
-    cityData ? t('cityPage.metaDescription', { tagline, city: cityData.name }) : '',
-    cityData ? `/ile-de-re/${cityData.slug}` : undefined,
+    t('cityPage.metaTitle', { city: commune.name }),
+    t('cityPage.metaDescription', { tagline, city: commune.name }),
+    path,
+    {
+      noindex: !isIndexable(zone, commune),
+      jsonLd: [
+        {
+          '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Le Ré-seau', item: `${SITE_URL}/` },
+            { '@type': 'ListItem', position: 2, name: zone.name, item: `${SITE_URL}/${zone.slug}` },
+            { '@type': 'ListItem', position: 3, name: commune.name, item: SITE_URL + path },
+          ],
+        },
+        {
+          '@context': 'https://schema.org', '@type': 'City', name: commune.name,
+          geo: { '@type': 'GeoCoordinates', latitude: commune.latitude, longitude: commune.longitude },
+          containedInPlace: { '@type': 'Place', name: zone.name },
+        },
+      ],
+    },
   );
 
-  if (!cityData) return <NotFound />;
-
-  const otherCities = CITY_CONTENT.filter(c => c.slug !== cityData.slug);
-
   return (
-    <div className="min-h-screen pb-28 bg-background">
-      {/* Header */}
-      <div className="sticky top-0 z-40 bg-background/80 backdrop-blur-md border-b border-border/50">
-        <div className="max-w-3xl mx-auto px-4 py-4 flex items-center gap-3">
-          <button onClick={() => navigate('/')} className="text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="font-display text-xl md:text-2xl font-semibold">{cityData.name}</h1>
-        </div>
-      </div>
+    <PublicPage
+      title={commune.name}
+      tagline={tagline}
+      crumbs={[{ to: '/', label: t('zonePage.home') }, { to: `/${zone.slug}`, label: zone.name }]}>
+      <p className="max-w-prose text-lg leading-relaxed text-foreground/90">{description}</p>
 
-      {/* Hero */}
-      <div className="relative h-[38vh] min-h-[260px] overflow-hidden"
-        style={{ background: 'linear-gradient(160deg, hsl(196 55% 28%) 0%, hsl(199 60% 18%) 55%, hsl(200 65% 12%) 100%)' }}>
-        <div className="absolute inset-0 flex flex-col items-center justify-center text-center px-6 text-white">
-          <span className="text-5xl mb-3">{cityData.emoji}</span>
-          <h2 className="font-display text-3xl md:text-4xl font-semibold">{cityData.name}</h2>
-          <p className="text-sm md:text-base mt-2 opacity-90 max-w-md">{tagline}</p>
-        </div>
-      </div>
-
-      <div className="max-w-3xl mx-auto px-4 py-10 space-y-8">
-        {/* Description */}
-        <p className="text-foreground/90 leading-relaxed" style={{ fontFamily: 'Jost, sans-serif', lineHeight: 1.7 }}>
-          {description}
+      {commune.member_count > 0 && (
+        <p className="flex items-center gap-3 text-base">
+          <Users className="h-5 w-5 flex-shrink-0 text-primary" aria-hidden="true" />
+          {t('cityPage.memberCount', { count: commune.member_count, city: commune.name })}
         </p>
+      )}
 
-        {memberCount > 0 && (
-          <div className="card-premium p-4 flex items-center gap-3">
-            <div className="h-10 w-10 rounded-full bg-ocean-light flex items-center justify-center flex-shrink-0">
-              <Users className="h-5 w-5 text-primary" />
-            </div>
-            <p className="text-sm" style={{ fontFamily: 'Jost, sans-serif' }}>
-              {t('cityPage.memberCount', { count: memberCount, city: cityData.name })}
-            </p>
-          </div>
-        )}
-
-        {/* POIs à proximité */}
-        {pois.length > 0 && (
-          <div>
-            <h3 className="section-title mb-4 text-xl">{t('cityPage.nearbyTitle')}</h3>
-            <div className="space-y-3">
-              {pois.map(poi => (
-                <div key={poi.id} className="card-premium p-4 flex gap-3">
-                  <span className="text-2xl flex-shrink-0">{CATEGORY_EMOJI[poi.category] || '📍'}</span>
-                  <div>
-                    <h4 className="font-medium text-sm mb-0.5">{poi.name}</h4>
-                    <p className="text-xs text-muted-foreground" style={{ fontFamily: 'Jost, sans-serif', lineHeight: 1.5 }}>
-                      {localizedPoiDescription(poi.description, poi.description_en, i18n.language)}
-                    </p>
-                  </div>
+      {pois.length > 0 && (
+        <section aria-labelledby="places-title">
+          <h2 id="places-title" className="section-title mb-5 text-3xl">{t('cityPage.nearbyTitle')}</h2>
+          <ul className="grid gap-5 md:grid-cols-2">
+            {pois.map(poi => (
+              <li key={poi.id} className="flex gap-3">
+                <span className="text-2xl" aria-hidden="true">{CATEGORY_EMOJI[poi.category] || '📍'}</span>
+                <div>
+                  <h3 className="font-display text-xl font-semibold leading-tight">{poi.name}</h3>
+                  <p className="mt-1 text-base leading-relaxed text-foreground/80">{localizedPoiDescription(poi.description, poi.description_en, i18n.language)}</p>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* CTA */}
-        <div className="rounded-3xl p-8 text-center" style={{ background: 'linear-gradient(135deg, hsl(196 60% 22%), hsl(200 65% 15%))' }}>
-          <h3 className="font-display text-2xl font-semibold text-white mb-2">{t('cityPage.ctaTitle', { city: cityData.name })}</h3>
-          <p className="text-white/70 text-sm mb-6" style={{ fontFamily: 'Jost, sans-serif' }}>{t('cityPage.ctaSubtitle')}</p>
-          <button onClick={() => navigate(user ? `/social?city=${encodeURIComponent(cityData.name)}` : '/auth')}
-            className="bg-white text-primary rounded-full px-8 py-3.5 font-semibold text-sm tracking-wide hover:shadow-xl transition-all hover:-translate-y-0.5"
-            style={{ fontFamily: 'Jost, sans-serif' }}>
-            {user ? t('cityPage.ctaJoined') : t('cityPage.ctaJoin')}
-          </button>
-        </div>
-
-        {/* Autres communes — maillage interne pour le SEO + navigation */}
-        <div>
-          <h3 className="text-xs uppercase tracking-widest text-muted-foreground text-center mb-4" style={{ fontFamily: 'Jost, sans-serif' }}>
-            {t('cityPage.otherCitiesTitle')}
-          </h3>
-          <div className="flex flex-wrap justify-center gap-2">
-            {otherCities.map(c => (
-              <Link key={c.slug} to={`/ile-de-re/${c.slug}`}
-                className="pill bg-secondary text-foreground hover:bg-ocean-light hover:text-primary transition-colors flex items-center gap-1">
-                {c.emoji} {c.name}
-              </Link>
+              </li>
             ))}
-          </div>
-        </div>
+          </ul>
+        </section>
+      )}
 
-        <Link to="/map" className="flex items-center justify-center gap-1.5 text-sm text-primary hover:underline">
-          <MapPin className="h-4 w-4" /> {t('cityPage.viewMap')} <ExternalLink className="h-3.5 w-3.5" />
-        </Link>
-      </div>
+      <PublicCta
+        title={t(open ? 'cityPage.ctaTitle' : 'zonePage.waitTitle', { city: commune.name, zone: zone.name })}
+        subtitle={t(open ? 'cityPage.ctaSubtitle' : 'zonePage.waitBody')}
+        to={user ? (open ? `/social?city=${encodeURIComponent(commune.name)}` : '/') : '/auth?mode=signup'}
+        label={t(user ? (open ? 'cityPage.ctaJoined' : 'zonePage.home') : open ? 'cityPage.ctaJoin' : 'zonePage.waitCta')}
+      />
 
-      {user && <BottomNav />}
-    </div>
+      {nearby.length > 0 && (
+        <nav aria-labelledby="nearby-title">
+          <h2 id="nearby-title" className="mb-3 font-display text-2xl font-semibold">{t('cityPage.otherCitiesTitle')}</h2>
+          <ul className="flex flex-wrap gap-2">
+            {nearby.map(c => (
+              <li key={c.code}>
+                <Link to={`/${zone.slug}/${c.slug}`}
+                  className="inline-flex min-h-10 items-center rounded-full bg-secondary px-4 text-sm font-medium transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+                  {c.name}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+    </PublicPage>
   );
 }

@@ -34,7 +34,9 @@ export default function OriginSection({ members }: { members: number | null }) {
 
         {/* Liens internes, utiles aussi pour le référencement */}
         <div className="md:col-span-2">
-          <h3 className="mb-3 font-display text-xl font-semibold">{t('home.citiesTitle')}</h3>
+          <h3 className="mb-3 font-display text-xl font-semibold">
+            <Link to="/ile-de-re" className="underline-offset-4 hover:underline">{t('home.citiesTitle')}</Link>
+          </h3>
           <ul className="flex flex-wrap gap-2">
             {CITY_CONTENT.map(c => (
               <li key={c.slug}>

@@ -1,10 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
+import { useSeo } from '@/lib/useSeo';
 import BottomNav from '@/components/BottomNav';
 
 export default function PrivacyPolicy() {
   const { t } = useTranslation();
+  useSeo(`${t('privacy.title')} | Le Ré-seau`, t('privacy.intro'), '/privacy');
   const navigate = useNavigate();
   const handleBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
 

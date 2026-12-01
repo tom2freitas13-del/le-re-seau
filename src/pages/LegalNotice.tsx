@@ -1,10 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
+import { useSeo } from '@/lib/useSeo';
 import BottomNav from '@/components/BottomNav';
 
 export default function LegalNotice() {
   const { t } = useTranslation();
+  useSeo(`${t('legalNotice.title')} | Le Ré-seau`, t('legalNotice.publisherBody'), '/legal-notice');
   const navigate = useNavigate();
   const handleBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
 
@@ -33,6 +35,13 @@ export default function LegalNotice() {
           <p className="text-sm text-foreground/80 leading-relaxed">
             {t('legalNotice.contact')}{' '}
             <a href="mailto:hectordegiorgio@gmail.com" className="text-primary underline">hectordegiorgio@gmail.com</a>
+          </p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="font-display text-lg font-semibold">{t('legalNotice.dsaTitle')}</h2>
+          <p className="text-sm text-foreground/80 leading-relaxed">
+            {t('legalNotice.dsaBody')}
           </p>
         </section>
 

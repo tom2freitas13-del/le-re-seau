@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { searchCommunes, communeAt, communeLabel, searchIntercommunalities, intercommunalityCommunes } from './communes';
+import { searchCommunes, communeAt, communeLabel, searchIntercommunalities, intercommunalityCommunes, departmentCommunes, searchDepartments } from './communes';
 
 const LA_FLOTTE = {
   nom: 'La Flotte', code: '17161', codeDepartement: '17', codesPostaux: ['17630'],
@@ -78,6 +78,26 @@ describe('intercommunalities', () => {
     expect((await intercommunalityCommunes('241700459')).map(c => c.code)).toEqual(['17161']);
     expect(new URL(fetchFn.mock.calls[0][0]).pathname).toBe('/epcis/241700459/communes');
     expect(await intercommunalityCommunes('../communes')).toEqual([]);
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('departments', () => {
+  it('searches by name, or by number', async () => {
+    const fetchFn = mockFetch([{ nom: 'Charente-Maritime', code: '17' }, { nom: 'sans code' }]);
+    expect(await searchDepartments('charente')).toEqual([{ code: '17', name: 'Charente-Maritime' }]);
+    await searchDepartments('17');
+    await searchDepartments('2a');
+    const params = fetchFn.mock.calls.map(c => new URL(c[0]).searchParams);
+    expect(params.map(p => [p.get('nom'), p.get('code')])).toEqual([['CHARENTE', null], [null, '17'], [null, '2A']]);
+    expect(await searchDepartments('1')).toEqual([]);
+  });
+
+  it('lists the communes of a department, and rejects malformed codes', async () => {
+    const fetchFn = mockFetch([LA_FLOTTE]);
+    expect((await departmentCommunes('17')).map(c => c.code)).toEqual(['17161']);
+    expect(new URL(fetchFn.mock.calls[0][0]).pathname).toBe('/departements/17/communes');
+    expect(await departmentCommunes('../epcis')).toEqual([]);
     expect(fetchFn).toHaveBeenCalledTimes(1);
   });
 });

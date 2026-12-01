@@ -1,12 +1,11 @@
 import { useEffect } from 'react';
+import { usePrerenderHead } from '@/lib/prerender';
 
-const SITE_URL = 'https://re-seau.fr';
+export const SITE_URL = 'https://re-seau.fr';
 
-// Pas de librairie dédiée (react-helmet...) : cette appli est une SPA sans
-// rendu serveur, donc de toute façon le titre/la description ne comptent
-// vraiment que pour l'onglet du navigateur et les moteurs qui exécutent le
-// JS (Google le fait). Une fonction custom suffit, cohérent avec le reste du
-// projet qui évite les dépendances pour ce genre de besoin ponctuel.
+// Pas de librairie dédiée (react-helmet...) : les pages publiques sont rendues
+// au build (scripts/prerender.mjs, qui lit ce que ce hook demande), et le
+// reste ne concerne que l'onglet du navigateur.
 
 /** Sets one attribute of a <head> element and returns how to undo it. */
 function setHead(selector: string, create: () => Element, attribute: string, value: string): () => void {
@@ -28,11 +27,22 @@ function metaElement(attribute: 'name' | 'property', value: string) {
   };
 }
 
+interface SeoOptions {
+  /** Keeps the page out of search engines (nothing to say yet, not found…). */
+  noindex?: boolean;
+  jsonLd?: unknown[];
+}
+
 /**
  * Title and description of a page. `path` adds a canonical link: the site
  * answers on both re-seau.fr and www.re-seau.fr.
  */
-export function useSeo(title: string, description: string, path?: string) {
+export function useSeo(title: string, description: string, path?: string, { noindex = false, jsonLd }: SeoOptions = {}) {
+  const head = usePrerenderHead();
+  if (head) Object.assign(head, { title, description, path, noindex, jsonLd });
+
+  const structured = jsonLd ? JSON.stringify(jsonLd) : null;
+
   useEffect(() => {
     const prevTitle = document.title;
     document.title = title;
@@ -42,16 +52,30 @@ export function useSeo(title: string, description: string, path?: string) {
       setHead('meta[property="og:description"]', metaElement('property', 'og:description'), 'content', description),
     ];
     if (path) {
-      undo.push(setHead('link[rel="canonical"]', () => {
-        const el = document.createElement('link');
-        el.rel = 'canonical';
-        return el;
-      }, 'href', SITE_URL + path));
+      undo.push(
+        setHead('link[rel="canonical"]', () => {
+          const el = document.createElement('link');
+          el.rel = 'canonical';
+          return el;
+        }, 'href', SITE_URL + path),
+        setHead('meta[property="og:url"]', metaElement('property', 'og:url'), 'content', SITE_URL + path),
+      );
+    }
+    if (noindex) undo.push(setHead('meta[name="robots"]', metaElement('name', 'robots'), 'content', 'noindex'));
+    if (structured) {
+      // Replaces the block written at build time, if any.
+      document.head.querySelectorAll('script[data-page-jsonld]').forEach(el => el.remove());
+      const el = document.createElement('script');
+      el.type = 'application/ld+json';
+      el.dataset.pageJsonld = '';
+      el.textContent = structured;
+      document.head.appendChild(el);
+      undo.push(() => el.remove());
     }
 
     return () => {
       document.title = prevTitle;
       undo.forEach(f => f());
     };
-  }, [title, description, path]);
+  }, [title, description, path, noindex, structured]);
 }

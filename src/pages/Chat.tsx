@@ -10,6 +10,7 @@ import { avatarFallbackInitial, formatLastSeen, formatMessageTime, formatReadAt 
 import { useTimeTick } from '@/lib/useTimeTick';
 import { ReportModal, ReportButton } from '@/components/ReportModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import { RemoveContentDialog } from '@/components/ModerationDialog';
 import { useBlockedUsers } from '@/lib/useBlockedUsers';
 import { usePresence } from '@/lib/presence-context';
 import { isUuid } from '@/lib/utils';
@@ -373,14 +374,18 @@ export default function Chat() {
         <ReportModal targetType="profile" targetId={partnerId} targetUserId={partnerId} onClose={() => setReportOpen(false)} />
       )}
 
-      {confirmDeleteId && (
+      {confirmDeleteId && (messages.find(m => m.id === confirmDeleteId)?.sender_id === user?.id ? (
         <ConfirmDialog
           message={t('chat.confirmDeleteMessage')}
           confirming={deletingMessage}
           onCancel={() => setConfirmDeleteId(null)}
           onConfirm={() => handleDeleteMessage(confirmDeleteId)}
         />
-      )}
+      ) : (
+        <RemoveContentDialog type="message" id={confirmDeleteId}
+          onRemoved={() => setMessages(prev => prev.filter(m => m.id !== confirmDeleteId))}
+          onClose={() => setConfirmDeleteId(null)} />
+      ))}
 
       {blocked ? (
         <div className="flex-1 flex flex-col items-center justify-center px-6 text-center">

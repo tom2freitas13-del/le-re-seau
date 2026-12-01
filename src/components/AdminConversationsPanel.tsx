@@ -6,7 +6,8 @@ import { ArrowLeft, Flag, Trash2, Ban, ShieldOff, MessageCircle, Users, Hash, Sh
 import type { Database } from '@/integrations/supabase/types';
 import { SALONS, formatMessageTime } from '@/lib/constants';
 import { cn } from '@/lib/utils';
-import ConfirmDialog from '@/components/ConfirmDialog';
+import ModerationDialog, { RemoveContentDialog } from '@/components/ModerationDialog';
+import { restoreMember, suspendMember } from '@/lib/moderation';
 
 /**
  * Owner-only "Conversations" section of the moderation space, read-only.
@@ -38,6 +39,7 @@ export default function AdminConversationsPanel() {
   const [reported, setReported] = useState<Reported[]>([]);
   const [names, setNames] = useState<Record<string, ProfileLite>>({});
   const [active, setActive] = useState<ActiveThread | null>(null);
+  const [suspending, setSuspending] = useState<string | null>(null);
 
   const nameOf = useCallback(
     (uid: string) => names[uid]?.name || t('admin.defaultUser'),
@@ -91,24 +93,42 @@ export default function AdminConversationsPanel() {
     setActive({ kind: 'private', a: r.reporter_id, b: r.reported_id });
   };
 
+  const setBanned = (uid: string, banned: boolean) =>
+    setNames(prev => ({ ...prev, [uid]: { ...(prev[uid] || { user_id: uid, name: null, photo_url: null, is_banned: false }), is_banned: banned } }));
+
   const toggleBan = async (uid: string) => {
-    const current = names[uid]?.is_banned ?? false;
-    const { error } = await supabase.from('profiles').update({ is_banned: !current }).eq('user_id', uid);
-    if (error) { toast.error(t('admin.banStatusError')); return; }
-    setNames(prev => ({ ...prev, [uid]: { ...(prev[uid] || { user_id: uid, name: null, photo_url: null, is_banned: false }), is_banned: !current } }));
-    toast.success(current ? t('admin.userUnbanned') : t('admin.userBanned'));
+    if (!names[uid]?.is_banned) { setSuspending(uid); return; }
+    if (!await restoreMember(uid)) { toast.error(t('moderation.failed')); return; }
+    setBanned(uid, false);
+    toast.success(t('moderation.restored'));
   };
 
   if (active) {
     return (
-      <ThreadViewer
-        thread={active}
-        nameOf={nameOf}
-        bannedOf={uid => names[uid]?.is_banned ?? false}
-        onToggleBan={toggleBan}
-        onNeedNames={mergeNames}
-        onBack={() => setActive(null)}
-      />
+      <>
+        <ThreadViewer
+          thread={active}
+          nameOf={nameOf}
+          bannedOf={uid => names[uid]?.is_banned ?? false}
+          onToggleBan={toggleBan}
+          onNeedNames={mergeNames}
+          onBack={() => setActive(null)}
+        />
+        {suspending && (
+          <ModerationDialog
+            title={t('moderation.suspendTitle', { name: nameOf(suspending) })}
+            confirmLabel={t('moderation.suspend')}
+            onClose={() => setSuspending(null)}
+            onConfirm={async (ground, explanation) => {
+              const done = await suspendMember(suspending, { ground, explanation });
+              if (!done) { toast.error(t('moderation.failed')); return false; }
+              setBanned(suspending, true);
+              toast.success(t('moderation.suspended'));
+              return true;
+            }}
+          />
+        )}
+      </>
     );
   }
 
@@ -207,7 +227,6 @@ function ThreadViewer({
   const [messages, setMessages] = useState<ViewerMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
   const [accessError, setAccessError] = useState(false);
 
   const participants: string[] = thread.kind === 'private' ? [thread.a, thread.b] : [];
@@ -262,23 +281,6 @@ function ThreadViewer({
   }, [thread, onNeedNames]);
 
   useEffect(() => { load(); }, [load]);
-
-  const handleDelete = async (id: string) => {
-    setDeleting(true);
-    // Table explicite par type (plutôt qu'une variable en union) : le client
-    // Supabase typé n'accepte pas proprement une union de noms de tables dans
-    // .from(). La policy RLS DELETE (migrations 041/051) reste la barrière.
-    const del =
-      thread.kind === 'private' ? supabase.from('messages').delete().eq('id', id)
-      : thread.kind === 'group' ? supabase.from('chat_group_messages').delete().eq('id', id)
-      : supabase.from('salon_messages').delete().eq('id', id);
-    const { error } = await del;
-    setDeleting(false);
-    setConfirmDeleteId(null);
-    if (error) { toast.error(t('admin.convDeleteError')); return; }
-    setMessages(prev => prev.filter(m => m.id !== id));
-    toast.success(t('admin.convDeleted'));
-  };
 
   return (
     <div className="space-y-4">
@@ -339,11 +341,11 @@ function ThreadViewer({
       )}
 
       {confirmDeleteId && (
-        <ConfirmDialog
-          message={t('admin.convConfirmDelete')}
-          confirming={deleting}
-          onCancel={() => setConfirmDeleteId(null)}
-          onConfirm={() => handleDelete(confirmDeleteId)}
+        <RemoveContentDialog
+          type={thread.kind === 'private' ? 'message' : thread.kind === 'group' ? 'group_message' : 'salon_message'}
+          id={confirmDeleteId}
+          onRemoved={() => setMessages(prev => prev.filter(m => m.id !== confirmDeleteId))}
+          onClose={() => setConfirmDeleteId(null)}
         />
       )}
     </div>

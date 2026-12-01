@@ -1,6 +1,7 @@
 import { Component, ReactNode } from 'react';
 import * as Sentry from '@sentry/react';
 import { AlertTriangle } from 'lucide-react';
+import { showLiveApp } from '@/lib/prerender';
 
 interface Props {
   children: ReactNode;
@@ -29,6 +30,7 @@ export default class ErrorBoundary extends Component<Props, State> {
   componentDidCatch(error: Error) {
     console.error('ErrorBoundary caught:', error);
     Sentry.captureException(error);
+    showLiveApp();
   }
 
   render() {

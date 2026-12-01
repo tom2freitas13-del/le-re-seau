@@ -1,10 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation, Trans } from 'react-i18next';
 import { ArrowLeft, Flag, ShieldAlert } from 'lucide-react';
+import { useSeo } from '@/lib/useSeo';
 import BottomNav from '@/components/BottomNav';
 
 export default function CommunityRules() {
   const { t } = useTranslation();
+  useSeo(`${t('communityRules.title')} | Le Ré-seau`, t('communityRules.intro1'), '/community-rules');
   const navigate = useNavigate();
   const handleBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
 

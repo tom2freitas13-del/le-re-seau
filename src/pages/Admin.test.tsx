@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import i18n from '@/lib/i18n';
 import Admin from './Admin';
@@ -48,6 +48,46 @@ describe('Admin page for a zone moderator', () => {
     for (const label of [/Comptes pro/, /Stats/, /Zones/, /Conversations/]) {
       expect(screen.queryByRole('button', { name: label })).not.toBeInTheDocument();
     }
+  });
+});
+
+describe('measures', () => {
+  const rpc = (name: string) => sb.calls.filter(c => c.kind === 'rpc' && c.name === name).map(c => c.args[0]);
+  const fill = () => {
+    fireEvent.change(screen.getByLabelText('Règle concernée'), { target: { value: 'spam' } });
+    fireEvent.change(screen.getByLabelText('Ce qui s\'est passé'), { target: { value: 'Publicité répétée.' } });
+  };
+
+  it('a moderator warns, and the report is handled with it', async () => {
+    Object.assign(auth, { isAdmin: false, isOwner: false, isModerator: true });
+    renderAdmin();
+    await screen.findByText('Achetez maintenant !!!');
+    fireEvent.click(screen.getByRole('button', { name: 'Avertir' }));
+    fill();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Avertir' }));
+    await vi.waitFor(() => expect(rpc('moderate_warn')).toEqual([{ target: 'u-target', ground: 'spam', explanation: 'Publicité répétée.', report: 'r1' }]));
+  });
+
+  it('an admin suspends with a reason, never by editing the profile', async () => {
+    Object.assign(auth, { isAdmin: true, isOwner: false, isModerator: false });
+    renderAdmin();
+    await screen.findByText('Achetez maintenant !!!');
+    fireEvent.click(screen.getByRole('button', { name: /Bannir/ }));
+    expect(screen.getByRole('dialog')).toHaveTextContent('Suspendre Cible');
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Suspendre' }));
+    await vi.waitFor(() => expect(rpc('moderate_suspend')).toEqual([{ target: 'u-target', ground: 'spam', explanation: 'Publicité répétée.', report: 'r1' }]));
+    expect(sb.calls.some(c => c.name === 'profiles' && c.op === 'update')).toBe(false);
+  });
+
+  it('removes the reported content with a reason', async () => {
+    Object.assign(auth, { isAdmin: false, isOwner: false, isModerator: true });
+    renderAdmin();
+    await screen.findByText('Achetez maintenant !!!');
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer ce contenu' }));
+    fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer' }));
+    await vi.waitFor(() => expect(rpc('moderate_remove')).toEqual([{ ttype: 'salon_message', tid: 'm1', ground: 'spam', explanation: 'Publicité répétée.', report: 'r1' }]));
   });
 });
 
