@@ -59,17 +59,6 @@ export const JOB_CATEGORIES = [
   { value: 'autre', emoji: '✨' },
 ] as const;
 
-export const SALONS = [
-  { id: 'plage', emoji: '🏖️' },
-  { id: 'velo', emoji: '🚲' },
-  { id: 'surf', emoji: '🏄' },
-  { id: 'apero', emoji: '🍷' },
-  { id: 'bateau', emoji: '⛵' },
-  { id: 'emploi', emoji: '💼' },
-  { id: 'famille', emoji: '👨‍👩‍👧' },
-  { id: 'general', emoji: '💬' },
-] as const;
-
 export const ACTIVITY_CATEGORIES = [
   { value: 'plage', emoji: '🏖️' },
   { value: 'velo', emoji: '🚲' },

@@ -10,6 +10,7 @@ import { OPENING_THRESHOLD, slugify, SLUG_PATTERN, toZoneCommunePayload, ZOOM_OP
 import CommuneSourcePicker from '@/components/CommuneSourcePicker';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import ModeratorApplications from '@/components/ModeratorApplications';
+import { SALONS } from '@/lib/salons';
 import { cn } from '@/lib/utils';
 
 type ZoneOverview = Database['public']['Functions']['admin_zone_overview']['Returns'][number];
@@ -466,6 +467,7 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
       </section>
 
       <ZoneFollowUp zoneId={zone.id} status={zone.status} />
+      <ZoneSalons zoneId={zone.id} onSaved={onChanged} />
 
       {/* Communes */}
       <section className="card-premium p-5 space-y-3" aria-labelledby="zone-communes">
@@ -575,6 +577,62 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
         />
       )}
     </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Salons proposés dans une zone
+// ─────────────────────────────────────────────────────────────
+function ZoneSalons({ zoneId, onSaved }: { zoneId: string; onSaved: () => void }) {
+  const { t } = useTranslation();
+  const [saved, setSaved] = useState<string[] | null>(null);
+  const [chosen, setChosen] = useState<string[]>([]);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.from('zones').select('salons').eq('id', zoneId).single().then(({ data }) => {
+      if (cancelled || !data?.salons) return;
+      setSaved(data.salons);
+      setChosen(data.salons);
+    });
+    return () => { cancelled = true; };
+  }, [zoneId]);
+
+  if (!saved) return null;
+
+  const toggle = (id: string) => setChosen(prev => (prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id]));
+  const dirty = chosen.join() !== saved.join();
+
+  const save = async () => {
+    setSaving(true);
+    const { error } = await supabase.from('zones').update({ salons: chosen }).eq('id', zoneId);
+    setSaving(false);
+    if (error) { toast.error(t('admin.zones.saveError')); return; }
+    setSaved(chosen);
+    toast.success(t('admin.zones.saved'));
+    onSaved();
+  };
+
+  return (
+    <section className="card-premium p-5 space-y-3" aria-labelledby="zone-salons">
+      <div>
+        <h4 id="zone-salons" className="text-sm font-semibold" style={font}>{t('admin.zones.salonsTitle')}</h4>
+        <p className="text-xs text-muted-foreground mt-1" style={{ ...font, lineHeight: 1.5 }}>{t('admin.zones.salonsHint')}</p>
+      </div>
+      <div className="grid grid-cols-2 gap-x-4 sm:grid-cols-3">
+        {SALONS.map(s => (
+          <label key={s.id} className="flex min-h-10 items-center gap-2 text-sm" style={font}>
+            <input type="checkbox" checked={chosen.includes(s.id)} disabled={s.id === 'general'} onChange={() => toggle(s.id)}
+              className="h-5 w-5 accent-[hsl(var(--primary))]" />
+            <span><span aria-hidden="true">{s.emoji}</span> {t(`salons.${s.id}.label`)}</span>
+          </label>
+        ))}
+      </div>
+      <button onClick={save} disabled={!dirty || saving} className="btn-ocean w-full py-3 text-sm disabled:opacity-50">
+        {saving ? t('admin.zones.saving') : t('admin.zones.save')}
+      </button>
+    </section>
   );
 }
 

@@ -74,6 +74,22 @@
     "autre": "Autre"
   },
   "salons": {
+    "sorties": {
+      "label": "Sorties",
+      "desc": "Concerts, cinés, marchés, idées du week-end"
+    },
+    "sport": {
+      "label": "Sport",
+      "desc": "Partenaires, matchs, clubs"
+    },
+    "randonnee": {
+      "label": "Randonnée",
+      "desc": "Balades, sentiers, départs à plusieurs"
+    },
+    "animaux": {
+      "label": "Animaux",
+      "desc": "Promenades, garde, animaux perdus"
+    },
     "plage": { "label": "Plage", "desc": "Spots, conditions, bons plans plage" },
     "velo": { "label": "Vélo", "desc": "Itinéraires, balades, location" },
     "surf": { "label": "Surf", "desc": "Sessions, météo, spots secrets" },
@@ -943,6 +959,7 @@
     "deleteModeration": "Supprimer cet avis (modération)"
   },
   "newActivity": {
+    "adultsOnly": "Un apéro est réservé aux {{age}} ans et plus.",
     "title": "Créer une activité",
     "addPhoto": "Ajouter une photo (optionnel)",
     "photoPreview": "Aperçu",
@@ -1077,6 +1094,8 @@
     "convLoadError": "Impossible de charger les conversations.",
     "convAccessError": "Conversation non ouverte : aucun signalement en cours, ou l'accès n'a pas pu être enregistré.",
     "zones": {
+      "salonsTitle": "Salons de discussion",
+      "salonsHint": "Quelques salons animés valent mieux que beaucoup de salons vides. Retirer un salon ne supprime pas ses messages. Plage, surf et nautisme ouvrent aussi ces types de sorties. Apéro est réservé aux majeurs.",
       "sourceDepartment": "Département",
       "departmentSearchLabel": "Chercher un département",
       "departmentSearchPlaceholder": "Nom ou numéro du département",

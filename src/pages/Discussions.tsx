@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import BottomNav from '@/components/BottomNav';
@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { MessageCircle, Send, ArrowLeft, Heart, MessageSquare, Mail, Mic, Square, Image as ImageIcon, X, Plus, Users, Check, Briefcase, Search, Sparkles, Trash2, Bell } from 'lucide-react';
 import { useNotificationsCount } from '@/lib/useNotificationsCount';
 import { computeMatchScore } from '@/lib/matchScore';
-import { SALONS } from '@/lib/constants';
+import { SALONS, salonsFor } from '@/lib/salons';
 import { toast } from 'sonner';
 import { avatarFallbackInitial, formatMessageTime, FORUM_CATEGORIES, normalizeForumTag } from '@/lib/constants';
 import { useTimeTick } from '@/lib/useTimeTick';
@@ -79,7 +79,8 @@ interface SearchedProfile {
 
 export default function Discussions() {
   const { t } = useTranslation();
-  const { user, zone } = useAuth();
+  const { user, zone, isMinor } = useAuth();
+  const salons = useMemo(() => salonsFor(zone, isMinor), [zone, isMinor]);
   const navigate = useNavigate();
   const [view, setView] = useState<'list' | 'salon' | 'forum' | 'messages'>('list');
   const [activeSalon, setActiveSalon] = useState<string | null>(null);
@@ -109,7 +110,7 @@ export default function Discussions() {
     // Un count exact côté serveur par salon, plutôt que ramener 500 lignes et
     // compter côté client : l'ancienne version sous-comptait dès qu'un salon
     // dépassait ce plafond.
-    const entries = await Promise.all(SALONS.map(async s => {
+    const entries = await Promise.all(salons.map(async s => {
       let q = supabase
         .from('salon_messages')
         .select('id', { count: 'exact', head: true })
@@ -121,7 +122,7 @@ export default function Discussions() {
       return [s.id, count || 0] as const;
     }));
     setSalonUnread(Object.fromEntries(entries.filter(([, c]) => c > 0)));
-  }, [user, zone]);
+  }, [user, zone, salons]);
 
   useEffect(() => {
     if (!user || !zone) return;
@@ -226,7 +227,7 @@ export default function Discussions() {
             {t('discussions.themedRooms')}
           </h2>
           <div className="grid grid-cols-2 gap-3">
-            {SALONS.map(s => (
+            {salons.map(s => (
               <button key={s.id} onClick={() => { setActiveSalon(s.id); setView('salon'); }}
                 className="card-premium p-4 text-left relative">
                 {salonUnread[s.id] > 0 && (

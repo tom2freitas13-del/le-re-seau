@@ -74,6 +74,22 @@
     "autre": "Other"
   },
   "salons": {
+    "sorties": {
+      "label": "Going out",
+      "desc": "Concerts, films, markets, weekend ideas"
+    },
+    "sport": {
+      "label": "Sport",
+      "desc": "Partners, matches, clubs"
+    },
+    "randonnee": {
+      "label": "Hiking",
+      "desc": "Walks, trails, going together"
+    },
+    "animaux": {
+      "label": "Pets",
+      "desc": "Walks, pet sitting, lost pets"
+    },
     "plage": { "label": "Beach", "desc": "Spots, conditions, beach tips" },
     "velo": { "label": "Cycling", "desc": "Routes, rides, rentals" },
     "surf": { "label": "Surf", "desc": "Sessions, weather, secret spots" },
@@ -943,6 +959,7 @@
     "deleteModeration": "Delete this review (moderation)"
   },
   "newActivity": {
+    "adultsOnly": "Drinks are for people aged {{age}} and over.",
     "title": "Create an activity",
     "addPhoto": "Add a photo (optional)",
     "photoPreview": "Preview",
@@ -1077,6 +1094,8 @@
     "convLoadError": "Could not load conversations.",
     "convAccessError": "Conversation not opened: no pending report, or the access could not be logged.",
     "zones": {
+      "salonsTitle": "Chat rooms",
+      "salonsHint": "A few busy rooms beat many empty ones. Removing a room keeps its messages. Beach, surf and boating also offer these kinds of outings. Drinks is for adults only.",
       "sourceDepartment": "Department",
       "departmentSearchLabel": "Search a department",
       "departmentSearchPlaceholder": "Department name or number",

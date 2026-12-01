@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import i18n from '@/lib/i18n';
 import AdminZonesPanel from './AdminZonesPanel';
 import type { Commune } from '@/lib/communes';
@@ -89,6 +89,20 @@ describe('AdminZonesPanel', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Ouverte' }));
     fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
     expect(await screen.findByText(/moins de 50 inscrits/)).toBeInTheDocument();
+  });
+
+  it('chooses the rooms of a zone; the general one always stays', async () => {
+    sb.responses['zones:select'] = { data: { salons: ['general', 'surf'] }, error: null };
+    sb.responses['zones:update'] = { data: null, error: null };
+    render(<AdminZonesPanel />);
+    fireEvent.click(await screen.findByText('Lyon'));
+    const section = (await screen.findByText('Salons de discussion')).closest('section')!;
+    expect(within(section).getByRole('checkbox', { name: /Général/ })).toBeDisabled();
+    expect(within(section).getByRole('button', { name: 'Enregistrer' })).toBeDisabled();
+    fireEvent.click(within(section).getByRole('checkbox', { name: /Surf/ }));
+    fireEvent.click(within(section).getByRole('checkbox', { name: /Sorties/ }));
+    fireEvent.click(within(section).getByRole('button', { name: 'Enregistrer' }));
+    await waitFor(() => expect(calls.find(c => c.name === 'zones' && c.op === 'update')?.args[0]).toEqual({ salons: ['general', 'sorties'] }));
   });
 
   it('shows a retry action when loading fails', async () => {

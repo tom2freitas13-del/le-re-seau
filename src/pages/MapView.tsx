@@ -11,6 +11,7 @@ import ErrorBoundary from '@/components/ErrorBoundary';
 import PoiDetailModal from '@/components/PoiDetailModal';
 import { Map as MapIcon, Calendar, MapPin, Users, X, List, Plus, Compass } from 'lucide-react';
 import { ACTIVITY_CATEGORIES } from '@/lib/constants';
+import { outingCategoriesFor } from '@/lib/salons';
 import { cn } from '@/lib/utils';
 import { localDateKey } from '@/lib/dates';
 
@@ -144,7 +145,7 @@ function LeafletMap({ center, zoom, activities, pois, activeRoute, onSelectActiv
 
 export default function MapView() {
   const { t, i18n } = useTranslation();
-  const { user, loading: authLoading, zone } = useAuth();
+  const { user, loading: authLoading, zone, isMinor } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [activities, setActivities] = useState<MapActivity[]>([]);
@@ -264,7 +265,7 @@ export default function MapView() {
               style={{ fontFamily: 'Jost, sans-serif' }}>
               {t('mapView.all')}
             </button>
-            {ACTIVITY_CATEGORIES.map(c => (
+            {outingCategoriesFor(ACTIVITY_CATEGORIES, zone, isMinor).map(c => (
               <button key={c.value} onClick={() => setCategoryFilter(categoryFilter === c.value ? null : c.value)}
                 className={cn('rounded-full px-3.5 py-1.5 text-xs font-medium transition-all flex-shrink-0',
                   categoryFilter === c.value ? 'bg-primary text-white' : 'bg-secondary text-muted-foreground')}

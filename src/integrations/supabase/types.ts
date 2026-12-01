@@ -44,9 +44,11 @@ export interface Database {
           longitude: number;
           default_zoom: number;
           opened_at: string | null;
+          salons: string[];
           created_at: string;
         };
         Insert: {
+          salons?: string[];
           id?: string;
           slug: string;
           name: string;
@@ -861,13 +863,6 @@ export interface Database {
           total_discussions: number;
           total_services: number;
           total_activities: number;
-        };
-        Relationships: [];
-      };
-      city_member_counts: {
-        Row: {
-          city: string;
-          member_count: number;
         };
         Relationships: [];
       };

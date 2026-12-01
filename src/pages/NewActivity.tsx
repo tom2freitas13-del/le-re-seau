@@ -8,6 +8,8 @@ import { ArrowLeft, Calendar, Camera, Map as MapIcon } from 'lucide-react';
 import BottomNav from '@/components/BottomNav';
 import { cn } from '@/lib/utils';
 import { ACTIVITY_CATEGORIES, MAX_AGE } from '@/lib/constants';
+import { ADULT_THEME, outingCategoriesFor } from '@/lib/salons';
+import { ADULT_AGE } from '@/lib/minors';
 import LocationPicker from '@/components/LocationPicker';
 import MapLocationPicker from '@/components/MapLocationPicker';
 
@@ -15,7 +17,8 @@ const MAX_PHOTO_SIZE_MB = 5;
 
 export default function NewActivity() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, zone, isMinor } = useAuth();
+  const categories = outingCategoriesFor(ACTIVITY_CATEGORIES, zone, isMinor);
   const navigate = useNavigate();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -163,7 +166,7 @@ export default function NewActivity() {
             <div>
               <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 block" style={{ fontFamily: 'Jost, sans-serif' }}>{t('newActivity.categoryLabel')}</label>
               <div className="flex flex-wrap gap-2">
-                {ACTIVITY_CATEGORIES.map(c => (
+                {categories.map(c => (
                   <button key={c.value} type="button" onClick={() => setCategory(c.value)}
                     className={cn(
                       'rounded-full px-3.5 py-2 text-sm font-medium transition-all border',
@@ -174,6 +177,9 @@ export default function NewActivity() {
                   </button>
                 ))}
               </div>
+              {category === ADULT_THEME && (
+                <p className="text-xs text-muted-foreground mt-2" style={{ fontFamily: 'Jost, sans-serif' }}>{t('newActivity.adultsOnly', { age: ADULT_AGE })}</p>
+              )}
             </div>
           </div>
 
