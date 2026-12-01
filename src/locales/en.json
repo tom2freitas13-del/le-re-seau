@@ -100,6 +100,10 @@
     "general": { "label": "General", "desc": "Free-flowing chat among neighbours" }
   },
   "activityCategories": {
+    "parc": "Park",
+    "nature": "Nature",
+    "culture": "Culture",
+    "patrimoine": "Heritage",
     "plage": "Beach",
     "velo": "Cycling",
     "surf": "Surf",
@@ -108,7 +112,7 @@
     "randonnee": "Hiking",
     "sport": "Sport",
     "autre": "Other",
-    "marche": "Night market",
+    "marche": "Market",
     "festival": "Festival"
   },
   "reportReasons": {
@@ -1493,5 +1497,34 @@
     "acceptApplication": "Appoint",
     "accepted": "Moderator appointed.",
     "refused": "Application declined."
+  },
+  "places": {
+    "title_one": "{{count}} place in this area",
+    "title_other": "{{count}} places in this area",
+    "hint": "They appear on the map, in \"Highlights\" and on the public pages of towns. A few useful places beat a long list.",
+    "importedList_one": "{{count}} imported place",
+    "importedList_other": "{{count}} imported places",
+    "remove": "Remove {{name}}",
+    "removeConfirm": "Remove \"{{name}}\"? Reviews left on this place will be deleted.",
+    "removeError": "The place could not be removed.",
+    "needCommunes": "Add towns to the area first.",
+    "where": "Where to search",
+    "wholeZone": "Whole area",
+    "what": "What to search",
+    "search": "Search places",
+    "searching": "Searching…",
+    "searchError": "The national map (IGN) did not answer. Try again in a moment.",
+    "nothing": "No place found.",
+    "found_one": "{{count}} place found. The most important are ticked.",
+    "found_other": "{{count}} places found. The most important are ticked.",
+    "checkAll": "Tick all",
+    "uncheckAll": "Untick all",
+    "import_one": "Import {{count}} place",
+    "import_other": "Import {{count}} places",
+    "tooMany": "{{max}} places at most at a time.",
+    "importError": "The import did not work.",
+    "imported_one": "{{count}} place added, {{skipped}} already there or outside the area.",
+    "imported_other": "{{count}} places added, {{skipped}} already there or outside the area.",
+    "credit": "Places: IGN, BD TOPO®, Etalab open licence."
   }
 }

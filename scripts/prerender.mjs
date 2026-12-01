@@ -27,7 +27,7 @@ async function loadData() {
     if (!env.VITE_SUPABASE_URL || !env.VITE_SUPABASE_ANON_KEY) throw new Error('VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY missing');
     const [zones, pois, stats] = await Promise.all([
       rest('rpc/public_zones', { method: 'POST', body: '{}' }),
-      rest('points_of_interest?select=id,name,category,description,description_en,zone_id,address'),
+      rest('points_of_interest?select=id,name,category,description,description_en,zone_id,commune_code,source'),
       rest('site_stats?select=total_members'),
     ]);
     return { zones, pois, members: stats[0]?.total_members };

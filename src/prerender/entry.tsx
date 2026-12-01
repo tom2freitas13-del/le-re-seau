@@ -13,7 +13,7 @@ import PrivacyPolicy from '@/pages/PrivacyPolicy';
 import TermsOfService from '@/pages/TermsOfService';
 import LegalNotice from '@/pages/LegalNotice';
 import ZonePage from '@/pages/ZonePage';
-import CityPage, { NearbyPoi } from '@/pages/CityPage';
+import CityPage, { NearbyPoi, PLACES_SHOWN } from '@/pages/CityPage';
 
 export { pageHtml, sitemap } from './document';
 
@@ -30,7 +30,7 @@ const PAGES: [string, ComponentType][] = [
 
 export interface BuildData {
   zones: PublicZoneRow[];
-  pois: (NearbyPoi & { zone_id: string; address: string | null })[];
+  pois: (NearbyPoi & { zone_id: string; commune_code: string | null })[];
   members?: number;
 }
 
@@ -47,9 +47,9 @@ export function publicPages({ zones, pois, members }: BuildData): PrerenderPage[
     pages.push({ path: `/${zone.slug}`, data });
     for (const commune of zone.communes.filter(c => isIndexable(zone, c))) {
       const places = pois
-        .filter(p => p.zone_id === zone.id && p.address?.toLowerCase().includes(commune.name.toLowerCase()))
-        .sort((a, b) => a.name.localeCompare(b.name, 'fr')).slice(0, 4)
-        .map(({ id, name, category, description, description_en }) => ({ id, name, category, description, description_en }));
+        .filter(p => p.zone_id === zone.id && p.commune_code === commune.code)
+        .sort((a, b) => a.source.localeCompare(b.source) || a.name.localeCompare(b.name, 'fr')).slice(0, PLACES_SHOWN)
+        .map(({ id, name, category, description, description_en, source }) => ({ id, name, category, description, description_en, source }));
       pages.push({ path: `/${zone.slug}/${commune.slug}`, data: { ...data, [`pois:${commune.code}`]: places } });
     }
   }

@@ -384,6 +384,9 @@ export interface Database {
       };
       points_of_interest: {
         Row: {
+          commune_code: string | null;
+          source: 'manual' | 'ign';
+          source_id: string | null;
           id: string;
           name: string;
           category: string;
@@ -962,6 +965,20 @@ export interface Database {
       };
       answer_moderator_application: {
         Args: { application: string; accept: boolean; answer: string; zid?: string };
+        Returns: undefined;
+      };
+      admin_import_places: {
+        Args: {
+          zid: string;
+          places: {
+            source_id: string; name: string; category: string; description: string; description_en: string; address: string;
+            latitude: number; longitude: number; commune_code: string;
+          }[];
+        };
+        Returns: { added: number; skipped: number }[];
+      };
+      admin_delete_place: {
+        Args: { place: string };
         Returns: undefined;
       };
       moderate_remove: {

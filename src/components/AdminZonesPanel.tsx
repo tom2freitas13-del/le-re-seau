@@ -9,6 +9,7 @@ import { Commune, communeLabel } from '@/lib/communes';
 import { OPENING_THRESHOLD, slugify, SLUG_PATTERN, toZoneCommunePayload, ZOOM_OPTIONS } from '@/lib/zones';
 import CommuneSourcePicker from '@/components/CommuneSourcePicker';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import ZonePlaces from '@/components/ZonePlaces';
 import ModeratorApplications from '@/components/ModeratorApplications';
 import { SALONS } from '@/lib/salons';
 import { cn } from '@/lib/utils';
@@ -529,6 +530,8 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
           )}
         </div>
       </section>
+
+      <ZonePlaces zoneId={zone.id} communes={(communes ?? []).map(c => ({ code: c.commune_code, name: c.name }))} />
 
       <ZoneModerators zoneId={zone.id} />
 

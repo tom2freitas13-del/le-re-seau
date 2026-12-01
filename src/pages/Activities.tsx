@@ -9,7 +9,9 @@ import { Plus, Calendar, MapPin, Users, Trash2, Map as MapIcon, MessageCircle, S
 import { toast } from 'sonner';
 import { ACTIVITY_CATEGORIES, avatarFallbackInitial, localizedPoiDescription } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import { placeStyle, presentCategories } from '@/lib/places';
 import LocalImage from '@/components/LocalImage';
+import PlaceCredit from '@/components/PlaceCredit';
 import { shareToWhatsApp } from '@/lib/share';
 import { ReportButton } from '@/components/ReportModal';
 import { setPostAuthRedirect } from '@/lib/postAuthRedirect';
@@ -46,6 +48,7 @@ interface PoiHighlight {
   address: string;
   image_url: string | null;
   created_at: string;
+  source: 'manual' | 'ign';
 }
 
 // Marque de dernière visite de l'onglet "Incontournables" (localStorage,
@@ -53,22 +56,6 @@ interface PoiHighlight {
 // nouveaux" tant qu'on n'a jamais ouvert l'onglet ou que des POI ont été
 // ajoutés depuis la dernière visite ; pas un vrai suivi de lecture par POI.
 const HIGHLIGHTS_SEEN_KEY = 'highlights-last-seen';
-
-// Incontournables de l'île (points_of_interest) — spots permanents (plage,
-// vélo, surf, apéro, sport) + rendez-vous saisonniers (marchés nocturnes,
-// festivals), déjà présents sur la carte mais invisibles depuis "Activités"
-// avant ce correctif (retour utilisateur).
-const POI_CARD_STYLE: Record<string, { bg: string; emoji: string }> = {
-  plage: { bg: 'bg-ocean-light', emoji: '🏖️' },
-  velo: { bg: 'bg-pine-light', emoji: '🚲' },
-  surf: { bg: 'bg-ocean-light', emoji: '🏄' },
-  apero: { bg: 'bg-sand-light', emoji: '🍹' },
-  sport: { bg: 'bg-sand-light', emoji: '🎾' },
-  marche: { bg: 'bg-pine-light', emoji: '🌙' },
-  festival: { bg: 'bg-sand-light', emoji: '🎷' },
-  bateau: { bg: 'bg-ocean-light', emoji: '⛵' },
-};
-const POI_CATEGORY_ORDER = ['plage', 'velo', 'surf', 'apero', 'sport', 'bateau', 'marche', 'festival'];
 
 // BUG FIX : l'ancien fallback utilisait de fausses photos stock (dont un portrait
 // de visage affiché comme "photo plage"). Priorité d'affichage pour chaque activité :
@@ -108,7 +95,7 @@ export default function Activities() {
   // s'accumulaient en haut de la liste, avant celles à venir. On sépare
   // maintenant à venir / passées avec un bascule, comme Jobs et Social ont
   // déjà une recherche/filtre. Troisième onglet "Incontournables" ajouté
-  // ensuite pour les points d'intérêt de la carte (voir POI_CARD_STYLE).
+  // ensuite pour les points d'intérêt de la carte (voir lib/places).
   const [view, setView] = useState<'upcoming' | 'past' | 'highlights'>('upcoming');
   const showPast = view === 'past';
   const [pois, setPois] = useState<PoiHighlight[]>([]);
@@ -192,7 +179,7 @@ export default function Activities() {
   // créées par les membres.
   useEffect(() => {
     if (!zone) return;
-    supabase.from('points_of_interest').select('id, name, category, description, description_en, address, image_url, created_at')
+    supabase.from('points_of_interest').select('id, name, category, description, description_en, address, image_url, created_at, source')
       .eq('zone_id', zone.id)
       .then(({ data }) => {
         setPois(data || []);
@@ -413,12 +400,12 @@ export default function Activities() {
                 style={{ fontFamily: 'Jost, sans-serif' }}>
                 {t('mapView.all')}
               </button>
-              {POI_CATEGORY_ORDER.map(cat => (
+              {presentCategories(pois).map(({ value: cat, emoji }) => (
                 <button key={cat} onClick={() => setPoiCategoryFilter(poiCategoryFilter === cat ? null : cat)}
                   className={cn('rounded-full px-3.5 py-1.5 text-xs font-medium transition-all flex-shrink-0',
                     poiCategoryFilter === cat ? 'bg-primary text-white' : 'bg-secondary text-muted-foreground')}
                   style={{ fontFamily: 'Jost, sans-serif' }}>
-                  {POI_CARD_STYLE[cat]?.emoji} {t(`activityCategories.${cat}`)}
+                  {emoji} {t(`activityCategories.${cat}`)}
                 </button>
               ))}
             </div>
@@ -430,7 +417,7 @@ export default function Activities() {
             ) : (
               <div className="grid grid-cols-2 gap-3">
                 {visiblePois.map(poi => {
-                  const style = POI_CARD_STYLE[poi.category] || { bg: 'bg-muted', emoji: '📍' };
+                  const style = placeStyle(poi.category);
                   const description = localizedPoiDescription(poi.description, poi.description_en, i18n.language);
                   return (
                     <div key={poi.id} className="card-premium overflow-hidden flex flex-col">
@@ -459,6 +446,7 @@ export default function Activities() {
                 })}
               </div>
             )}
+            {visiblePois.some(p => p.source === 'ign') && <div className="mt-4"><PlaceCredit /></div>}
           </>
         ) : loading ? (
           <div className="space-y-3">
