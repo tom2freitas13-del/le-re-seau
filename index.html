@@ -2,6 +2,48 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
+    <script id="asset-repair">
+      // During a deployment, a file of the new version can briefly be answered
+      // with the home page (no such file yet), and browsers keep it for a year:
+      // reloading would not be enough. Fetch the files again, then reload once.
+      (function () {
+        // Once a minute per page: never in a loop.
+        var TRIES = 6, PAUSE = 2500, running = false;
+        function good(url) {
+          return fetch(url, { cache: 'reload' }).then(function (r) {
+            return r.ok && !/html/.test(r.headers.get('content-type') || '');
+          }, function () { return false; });
+        }
+        function refresh(urls, left) {
+          return Promise.all(urls.map(good)).then(function (results) {
+            var bad = urls.filter(function (_, i) { return !results[i]; });
+            if (!bad.length || left <= 1) return;
+            return new Promise(function (done) { setTimeout(done, PAUSE); }).then(function () { return refresh(bad, left - 1); });
+          });
+        }
+        window.repairAssets = function (force) {
+          if (running) return true;
+          var KEY = 'asset-repair:' + location.pathname;
+          try {
+            if (!force && Date.now() - Number(sessionStorage.getItem(KEY) || 0) < 60000) return false;
+            sessionStorage.setItem(KEY, String(Date.now()));
+          } catch (e) {
+            if (!force) return false;
+          }
+          running = true;
+          var base = location.origin + '/assets/', urls = {};
+          performance.getEntriesByType('resource').forEach(function (e) { urls[e.name] = true; });
+          document.querySelectorAll('script[src], link[href]').forEach(function (el) { urls[el.src || el.href] = true; });
+          refresh(Object.keys(urls).filter(function (u) { return u.indexOf(base) === 0; }), TRIES).then(function () { location.reload(); });
+          return true;
+        };
+        addEventListener('error', function (e) {
+          var el = e.target;
+          if (el && (el.tagName === 'SCRIPT' || el.tagName === 'LINK') && /\/assets\//.test(el.src || el.href || '')) window.repairAssets();
+        }, true);
+        addEventListener('vite:preloadError', function () { window.repairAssets(); });
+      })();
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Le Ré-seau – Sorties, entraide et voisins près de chez toi</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
