@@ -4,7 +4,7 @@
  * the database refuses them (zones_slug_not_reserved).
  */
 export const APP_SEGMENTS = [
-  'about', 'activities', 'admin', 'auth', 'chat', 'community-rules', 'decisions', 'discussions', 'groups', 'jobs',
+  'about', 'activities', 'admin', 'auth', 'become-moderator', 'chat', 'community-rules', 'decisions', 'discussions', 'groups', 'jobs',
   'legal-notice', 'map', 'notifications', 'privacy', 'profile', 'reset-password', 'settings', 'social', 'terms', 'welcome',
 ] as const;
 

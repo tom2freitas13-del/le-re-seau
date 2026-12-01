@@ -45,6 +45,7 @@ const ZonePage = lazy(() => import("./pages/ZonePage"));
 const CityPage = lazy(() => import("./pages/CityPage"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const Decisions = lazy(() => import("./pages/Decisions"));
+const BecomeModerator = lazy(() => import("./pages/BecomeModerator"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function RouteLoading() {
@@ -109,6 +110,7 @@ function AppRoutes() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/decisions" element={<Decisions />} />
+          <Route path="/become-moderator" element={<BecomeModerator />} />
           {/* Public pages of a zone and of its communes: /ile-de-re, /ile-de-re/loix */}
           <Route path="/:zoneSlug" element={<ZonePage />} />
           <Route path="/:zoneSlug/:communeSlug" element={<CityPage />} />

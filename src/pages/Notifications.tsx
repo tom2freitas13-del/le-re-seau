@@ -9,7 +9,7 @@ import BottomNav from '@/components/BottomNav';
 
 interface Notification {
   id: string;
-  type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened';
+  type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened' | 'moderator_application' | 'moderator_answer';
   title: string;
   body: string | null;
   link: string;
@@ -28,6 +28,8 @@ const TYPE_ICON: Record<Notification['type'], typeof Bell> = {
   moderation_decision: ShieldCheck,
   moderation_appeal: ShieldCheck,
   zone_opened: MapPinned,
+  moderator_application: ShieldCheck,
+  moderator_answer: ShieldCheck,
 };
 
 // Historique persistant, volontairement limité aux interactions directes

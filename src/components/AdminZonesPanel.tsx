@@ -9,6 +9,7 @@ import { Commune, communeLabel } from '@/lib/communes';
 import { OPENING_THRESHOLD, slugify, SLUG_PATTERN, toZoneCommunePayload, ZOOM_OPTIONS } from '@/lib/zones';
 import CommuneSourcePicker from '@/components/CommuneSourcePicker';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import ModeratorApplications from '@/components/ModeratorApplications';
 import { cn } from '@/lib/utils';
 
 type ZoneOverview = Database['public']['Functions']['admin_zone_overview']['Returns'][number];
@@ -152,6 +153,8 @@ export default function AdminZonesPanel() {
           </li>
         ))}
       </ul>
+
+      <ModeratorApplications zones={zones} />
 
       <section aria-labelledby="zone-demand-title" className="card-premium p-5">
         <h3 id="zone-demand-title" className="font-display text-lg font-semibold flex items-center gap-2">

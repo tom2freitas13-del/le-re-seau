@@ -24,10 +24,10 @@ describe('zone moderators', () => {
     rodez = (await one<{ id: string }>(
       `insert into public.zones (slug, name, status, latitude, longitude) values ('rodez', 'Rodez', 'open', 44.35, 2.57) returning id`)).id;
     await db.query(`insert into public.zone_communes values ('12202', $1, 'Rodez', '12', 44.3506, 2.575)`, [rodez]);
-    mod = await createUser(db, 'Mod', { commune_code: '12202' });
+    mod = await createUser(db, 'Mod', { age: 30, commune_code: '12202' });
     rodezMember = await createUser(db, 'RodezMember', { commune_code: '12202' });
     reMember = await createUser(db, 'ReMember', { city: 'Loix' });
-    outsider = await createUser(db, 'Outsider', { commune_code: '12202' });
+    outsider = await createUser(db, 'Outsider', { age: 30, commune_code: '12202' });
     await asUser(db, admin, () => db.query(
       `insert into public.zone_moderators (zone_id, user_id, created_by) values ($1, $2, $3)`, [rodez, mod, admin]));
   }, 120_000);
@@ -44,7 +44,7 @@ describe('zone moderators', () => {
     });
 
     it('a moderator sees their own appointment, not other moderators', async () => {
-      const other = await createUser(db, 'OtherMod', { city: 'Loix' });
+      const other = await createUser(db, 'OtherMod', { age: 30, city: 'Loix' });
       await asUser(db, admin, () => db.query(`insert into public.zone_moderators (zone_id, user_id, created_by) values ($1, $2, $3)`, [re, other, admin]));
       const { rows } = await asMod(() => db.query<{ user_id: string }>(`select user_id from public.zone_moderators`));
       expect(rows.map(r => r.user_id)).toEqual([mod]);
@@ -87,7 +87,7 @@ describe('zone moderators', () => {
     });
 
     it('loses every right once banned', async () => {
-      const banned = await createUser(db, 'BannedMod', { commune_code: '12202' });
+      const banned = await createUser(db, 'BannedMod', { age: 30, commune_code: '12202' });
       await asUser(db, admin, () => db.query(`insert into public.zone_moderators (zone_id, user_id, created_by) values ($1, $2, $3)`, [rodez, banned, admin]));
       const id = (await one<{ id: string }>(`insert into public.forum_posts (author_id, content) values ($1, 'z') returning id`, [rodezMember])).id;
       await db.query(`update public.profiles set is_banned = true where user_id = $1`, [banned]);

@@ -13,7 +13,7 @@ export interface Database {
         Row: {
           id: string;
           user_id: string;
-          type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened';
+          type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened' | 'moderator_application' | 'moderator_answer';
           title: string;
           body: string | null;
           link: string;
@@ -942,6 +942,32 @@ export interface Database {
       admin_department_demand: {
         Args: Record<string, never>;
         Returns: { department_code: string; member_count: number; commune_count: number }[];
+      };
+      apply_as_moderator: {
+        Args: { motivation: string };
+        Returns: undefined;
+      };
+      withdraw_moderator_application: {
+        Args: Record<string, never>;
+        Returns: undefined;
+      };
+      my_moderator_application: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; status: 'pending' | 'accepted' | 'declined' | 'withdrawn'; zone_name: string | null; motivation: string;
+          answer: string | null; created_at: string; decided_at: string | null;
+        }[];
+      };
+      admin_moderator_applications: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string; user_id: string; user_name: string | null; age: number; commune_name: string | null; department_code: string | null;
+          zone_id: string | null; zone_name: string | null; motivation: string; created_at: string; member_since: string; decisions: number;
+        }[];
+      };
+      answer_moderator_application: {
+        Args: { application: string; accept: boolean; answer: string; zid?: string };
+        Returns: undefined;
       };
       moderate_remove: {
         Args: { ttype: string; tid: string; ground: string; explanation: string; report?: string };

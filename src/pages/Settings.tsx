@@ -262,6 +262,13 @@ export default function Settings() {
               )}
             </Link>
           )}
+          {!isAdmin && !isModerator && (
+            <Link to="/become-moderator"
+              className="flex items-center gap-2.5 rounded-xl px-3 py-3 text-sm hover:bg-secondary transition-colors"
+              style={{ fontFamily: 'Jost, sans-serif' }}>
+              <ShieldCheck className="h-4 w-4 text-muted-foreground" /> {t('becomeModerator.title')}
+            </Link>
+          )}
           <Link to="/about"
             className="flex items-center gap-2.5 rounded-xl px-3 py-3 text-sm hover:bg-secondary transition-colors"
             style={{ fontFamily: 'Jost, sans-serif' }}>
