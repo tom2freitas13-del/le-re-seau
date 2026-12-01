@@ -29,7 +29,7 @@ if ('serviceWorker' in navigator) {
 setTimeout(showLiveApp, 10_000);
 
 createRoot(document.getElementById('root')!).render(
-  <ErrorBoundary fallbackTitle="Un problème est survenu" fallbackMessage="Rechargez la page pour réessayer.">
+  <ErrorBoundary fallbackTitle="Un problème est survenu" fallbackMessage="Le site vient peut-être d'être mis à jour." reloadLabel="Recharger">
     <App />
   </ErrorBoundary>
 );

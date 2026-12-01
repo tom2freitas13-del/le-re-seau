@@ -7,6 +7,8 @@ interface Props {
   children: ReactNode;
   fallbackTitle?: string;
   fallbackMessage?: string;
+  /** Offers to reload the app: for the outermost boundary only. */
+  reloadLabel?: string;
 }
 
 interface State {
@@ -44,6 +46,11 @@ export default class ErrorBoundary extends Component<Props, State> {
           <p className="text-sm text-muted-foreground" style={{ fontFamily: 'Jost, sans-serif' }}>
             {this.props.fallbackMessage || 'Réessayez en rechargeant la page.'}
           </p>
+          {this.props.reloadLabel && (
+            <button onClick={() => { if (!window.repairAssets?.(true)) window.location.reload(); }} className="btn-ocean mt-5 px-6 py-3">
+              {this.props.reloadLabel}
+            </button>
+          )}
         </div>
       );
     }
