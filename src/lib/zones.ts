@@ -30,5 +30,8 @@ export function toZoneCommunePayload(communes: Commune[]) {
   }));
 }
 
+/** Inscrits conseillés avant d'ouvrir une zone : en dessous, elle paraît vide. Un repère, pas une règle. */
+export const OPENING_THRESHOLD = 50;
+
 /** Zooms de carte proposés, du département au quartier. */
 export const ZOOM_OPTIONS = [8, 9, 10, 11, 12, 13, 14] as const;

@@ -22,6 +22,8 @@ vi.mock('@/lib/communes', async (orig) => ({
   ...(await orig<typeof import('@/lib/communes')>()),
   searchCommunes: () => Promise.resolve([LOIX]),
   searchIntercommunalities: () => Promise.resolve([]),
+  searchDepartments: () => Promise.resolve([{ code: '17', name: 'Charente-Maritime' }]),
+  departmentCommunes: () => Promise.resolve([LOIX, { ...LOIX, code: '17300', name: 'La Rochelle' }]),
 }));
 
 const RE = { id: 'z-re', slug: 'ile-de-re', name: 'Île de Ré', status: 'open', is_default: true, latitude: 46.2, longitude: -1.4, default_zoom: 12, commune_count: 10, member_count: 42 };
@@ -47,6 +49,46 @@ describe('AdminZonesPanel', () => {
     expect(screen.getByText('10 communes · 42 membres')).toBeInTheDocument();
     expect(screen.getByText('Nantes (44)')).toBeInTheDocument();
     expect(screen.getByText('5 membres')).toBeInTheDocument();
+  });
+
+  it('tells how far a waiting list is from opening, and where people wait', async () => {
+    sb.responses['rpc:admin_zone_overview'] = { data: [RE, LYON, { ...LYON, id: 'z-rodez', name: 'Rodez', member_count: 50 }], error: null };
+    sb.responses['rpc:admin_department_demand'] = { data: [{ department_code: '44', member_count: 7, commune_count: 3 }], error: null };
+    render(<AdminZonesPanel />);
+    expect(await screen.findByText('3 inscrits sur 50 conseillés')).toBeInTheDocument();
+    expect(screen.getByText("Assez d'inscrits pour ouvrir")).toBeInTheDocument();
+    expect(screen.getByText('44 : 7 inscrits')).toBeInTheDocument();
+  });
+
+  it('creates a zone from a whole department', async () => {
+    sb.responses['zones:insert'] = { data: { id: 'z-17' }, error: null };
+    sb.responses['rpc:admin_add_zone_communes'] = { data: [{ added: 2, moved: 0, skipped: 0 }], error: null };
+    render(<AdminZonesPanel />);
+    fireEvent.click(await screen.findByRole('button', { name: /Nouvelle zone/ }));
+    fireEvent.change(screen.getByLabelText('Nom'), { target: { value: 'Charente-Maritime' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Département' }));
+    fireEvent.change(screen.getByLabelText('Chercher un département'), { target: { value: '17' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Charente-Maritime (17)' }));
+    await screen.findByText(/Charente-Maritime .*2 communes/);
+    fireEvent.click(screen.getByRole('button', { name: /Créer/ }));
+    await waitFor(() => expect(calls.some(c => c.name === 'admin_add_zone_communes')).toBe(true));
+    const sent = calls.find(c => c.name === 'admin_add_zone_communes')!.args[0] as { communes: { code: string }[] };
+    expect(sent.communes.map(c => c.code)).toEqual(['17207', '17300']);
+  });
+
+  it('follows an open zone, and warns before opening one with too few members', async () => {
+    sb.responses['rpc:admin_zone_stats'] = { data: [{ members: 42, new_30d: 4, active_7d: 20, active_30d: 30, older_members: 40, older_active_30d: 10, activities_30d: 6, upcoming_activities: 2, posts_30d: 15 }], error: null };
+    sb.responses['zone_communes:select'] = { data: [{ commune_code: '69123', zone_id: 'z-lyon', name: 'Lyon', department_code: '69' }], error: null };
+    render(<AdminZonesPanel />);
+    fireEvent.click(await screen.findByText('Île de Ré'));
+    expect(await screen.findByText('25 %')).toBeInTheDocument();
+    expect(screen.getByText('sorties à venir')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retour aux zones' }));
+    fireEvent.click(await screen.findByText('Lyon'));
+    expect(await screen.findByText('en attente')).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Ouverte' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    expect(await screen.findByText(/moins de 50 inscrits/)).toBeInTheDocument();
   });
 
   it('shows a retry action when loading fails', async () => {

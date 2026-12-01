@@ -6,14 +6,19 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { useAuth } from '@/lib/auth-context';
 import { Commune, communeLabel } from '@/lib/communes';
-import { slugify, SLUG_PATTERN, toZoneCommunePayload, ZOOM_OPTIONS } from '@/lib/zones';
+import { OPENING_THRESHOLD, slugify, SLUG_PATTERN, toZoneCommunePayload, ZOOM_OPTIONS } from '@/lib/zones';
 import CommuneSourcePicker from '@/components/CommuneSourcePicker';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { cn } from '@/lib/utils';
 
 type ZoneOverview = Database['public']['Functions']['admin_zone_overview']['Returns'][number];
 type ZoneDemand = Database['public']['Functions']['admin_zone_demand']['Returns'][number];
+type DepartmentDemand = Database['public']['Functions']['admin_department_demand']['Returns'][number];
+type ZoneStats = Database['public']['Functions']['admin_zone_stats']['Returns'][number];
 type ZoneCommune = Database['public']['Tables']['zone_communes']['Row'];
+
+// A department has hundreds of communes.
+const MAX_COMMUNES_SHOWN = 40;
 
 const font = { fontFamily: 'Jost, sans-serif' } as const;
 const inputClass = 'w-full px-4 py-3 rounded-xl border border-border bg-background text-base sm:text-sm outline-none focus:ring-2 focus:ring-primary/20';
@@ -24,6 +29,22 @@ function StatusPill({ status }: { status: 'open' | 'waitlist' }) {
     <span className={cn('pill text-[11px]', status === 'open' ? 'bg-pine-light text-pine' : 'bg-sand-light text-gold')}>
       {status === 'open' ? t('admin.zones.statusOpen') : t('admin.zones.statusWaitlist')}
     </span>
+  );
+}
+
+/** How close a waiting list is to the recommended number of members. */
+function WaitlistProgress({ count }: { count: number }) {
+  const { t } = useTranslation();
+  const ready = count >= OPENING_THRESHOLD;
+  return (
+    <div className="mt-2 max-w-xs">
+      <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden="true">
+        <div className={cn('h-full rounded-full', ready ? 'bg-pine' : 'bg-gold')} style={{ width: `${Math.min(100, (count / OPENING_THRESHOLD) * 100)}%` }} />
+      </div>
+      <p className={cn('mt-1 text-[11px]', ready ? 'font-medium text-pine' : 'text-muted-foreground')} style={font}>
+        {ready ? t('admin.zones.readyToOpen') : t('admin.zones.waitlistProgress', { count, threshold: OPENING_THRESHOLD })}
+      </p>
+    </div>
   );
 }
 
@@ -39,18 +60,21 @@ export default function AdminZonesPanel() {
   const { refreshZone } = useAuth();
   const [zones, setZones] = useState<ZoneOverview[] | null>(null);
   const [demand, setDemand] = useState<ZoneDemand[] | null>(null);
+  const [departments, setDepartments] = useState<DepartmentDemand[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [view, setView] = useState<{ kind: 'list' } | { kind: 'new' } | { kind: 'edit'; id: string }>({ kind: 'list' });
 
   const load = useCallback(async () => {
-    const [z, d] = await Promise.all([
+    const [z, d, dep] = await Promise.all([
       supabase.rpc('admin_zone_overview'),
       supabase.rpc('admin_zone_demand', { max_rows: 30 }),
+      supabase.rpc('admin_department_demand'),
     ]);
     if (z.error || d.error) { setLoadError(true); return; }
     setLoadError(false);
     setZones(z.data ?? []);
     setDemand(d.data ?? []);
+    setDepartments(dep.data ?? []);
   }, []);
 
   useEffect(() => { load(); }, [load]);
@@ -121,6 +145,7 @@ export default function AdminZonesPanel() {
                 <p className="text-xs text-muted-foreground mt-0.5" style={font}>
                   {t('admin.zones.communesCount', { count: z.commune_count })} · {t('admin.zones.membersCount', { count: z.member_count })}
                 </p>
+                {z.status === 'waitlist' && <WaitlistProgress count={z.member_count} />}
               </div>
               <ChevronRight className="h-4 w-4 text-muted-foreground flex-shrink-0" aria-hidden="true" />
             </button>
@@ -133,6 +158,18 @@ export default function AdminZonesPanel() {
           <Users className="h-4 w-4 text-primary" aria-hidden="true" /> {t('admin.zones.demandTitle')}
         </h3>
         <p className="text-xs text-muted-foreground mt-1 mb-3" style={{ ...font, lineHeight: 1.5 }}>{t('admin.zones.demandHint')}</p>
+        {departments.length > 0 && (
+          <div className="mb-4">
+            <h4 className="mb-2 text-sm font-medium" style={font}>{t('admin.zones.demandByDepartment')}</h4>
+            <ul className="flex flex-wrap gap-1.5">
+              {departments.map(d => (
+                <li key={d.department_code} className="pill bg-secondary text-foreground" style={font}>
+                  {t('admin.zones.departmentCount', { department: d.department_code, count: d.member_count })}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
         {demand.length === 0 ? (
           <p className="text-sm text-muted-foreground" style={font}>{t('admin.zones.demandEmpty')}</p>
         ) : (
@@ -281,6 +318,7 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
   const [removing, setRemoving] = useState<ZoneCommune | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [allCommunes, setAllCommunes] = useState(false);
 
   const zoneNames = useMemo(() => new Map(zones.map(z => [z.id, z.name])), [zones]);
   const defaultZoneName = zones.find(z => z.is_default)?.name ?? '';
@@ -382,7 +420,9 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
         </button>
         <div className="flex-1 min-w-0">
           <h3 className="font-display text-xl font-semibold truncate">{zone.name}</h3>
-          <p className="text-xs text-muted-foreground font-mono">/{zone.slug}</p>
+          <a href={`/${zone.slug}`} target="_blank" rel="noreferrer" className="text-xs text-primary font-mono underline underline-offset-2">
+            /{zone.slug}<span className="sr-only"> {t('admin.zones.publicPage')}</span>
+          </a>
         </div>
         <StatusPill status={zone.status} />
       </div>
@@ -422,6 +462,8 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
         </button>
       </section>
 
+      <ZoneFollowUp zoneId={zone.id} status={zone.status} />
+
       {/* Communes */}
       <section className="card-premium p-5 space-y-3" aria-labelledby="zone-communes">
         <h4 id="zone-communes" className="text-sm font-semibold" style={font}>
@@ -433,7 +475,7 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
           <p className="text-sm text-muted-foreground" style={font}>{t('admin.zones.communesEmpty')}</p>
         ) : (
           <ul className="flex flex-wrap gap-1.5">
-            {communes.map(c => (
+            {(allCommunes ? communes : communes.slice(0, MAX_COMMUNES_SHOWN)).map(c => (
               <li key={c.commune_code} className="pill bg-secondary text-foreground flex items-center gap-1 pr-1">
                 <span>{communeLabel({ name: c.name, departmentCode: c.department_code })}</span>
                 <button onClick={() => setRemoving(c)} aria-label={t('admin.zones.removeCommune', { name: c.name })}
@@ -443,6 +485,12 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
               </li>
             ))}
           </ul>
+        )}
+
+        {communes && communes.length > MAX_COMMUNES_SHOWN && !allCommunes && (
+          <button onClick={() => setAllCommunes(true)} className="text-sm font-medium text-primary hover:underline" style={font}>
+            {t('admin.zones.showAllCommunes', { count: communes.length })}
+          </button>
         )}
 
         <div className="pt-3 border-t border-border/60 space-y-3">
@@ -494,7 +542,10 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
       {confirmStatus && (
         <ConfirmDialog
           message={status === 'open'
-            ? t('admin.zones.openConfirm', { name: name.trim(), count: zone.member_count, defaultZone: defaultZoneName })
+            ? [
+                t('admin.zones.openConfirm', { name: name.trim(), count: zone.member_count, defaultZone: defaultZoneName }),
+                zone.member_count < OPENING_THRESHOLD ? t('admin.zones.openBelowThreshold', { threshold: OPENING_THRESHOLD }) : null,
+              ].filter(Boolean).join(' ')
             : t('admin.zones.closeConfirm', { name: name.trim(), defaultZone: defaultZoneName })}
           confirmLabel={status === 'open' ? t('admin.zones.openConfirmLabel') : t('admin.zones.closeConfirmLabel')}
           confirming={saving}
@@ -521,6 +572,43 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
         />
       )}
     </div>
+  );
+}
+
+// ─────────────────────────────────────────────────────────────
+// Suivi d'une zone : agrégats seulement
+// ─────────────────────────────────────────────────────────────
+function ZoneFollowUp({ zoneId, status }: { zoneId: string; status: 'open' | 'waitlist' }) {
+  const { t } = useTranslation();
+  const [stats, setStats] = useState<ZoneStats | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    supabase.rpc('admin_zone_stats', { zid: zoneId }).then(({ data }) => { if (!cancelled) setStats(data?.[0] ?? null); });
+    return () => { cancelled = true; };
+  }, [zoneId]);
+
+  if (!stats) return null;
+  const figures: [string, string | number][] = status === 'open'
+    ? [
+        ['statMembers', stats.members], ['statNew', stats.new_30d], ['statActiveWeek', stats.active_7d],
+        ['statRetention', stats.older_members > 0 ? `${Math.round((stats.older_active_30d / stats.older_members) * 100)} %` : '–'],
+        ['statActivities', stats.activities_30d], ['statUpcoming', stats.upcoming_activities], ['statPosts', stats.posts_30d],
+      ]
+    : [['statWaiting', stats.members], ['statNew', stats.new_30d]];
+
+  return (
+    <section className="card-premium p-5 space-y-3" aria-labelledby="zone-followup">
+      <h4 id="zone-followup" className="text-sm font-semibold" style={font}>{t('admin.zones.followUpTitle')}</h4>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4" style={font}>
+        {figures.map(([key, value]) => (
+          <div key={key} className="flex flex-col-reverse justify-end">
+            <dt className="text-xs text-muted-foreground">{t(`admin.zones.${key}`)}</dt>
+            <dd className="font-display text-2xl font-semibold">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }
 

@@ -13,7 +13,7 @@ export interface Database {
         Row: {
           id: string;
           user_id: string;
-          type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal';
+          type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened';
           title: string;
           body: string | null;
           link: string;
@@ -43,6 +43,7 @@ export interface Database {
           latitude: number;
           longitude: number;
           default_zoom: number;
+          opened_at: string | null;
           created_at: string;
         };
         Insert: {
@@ -930,6 +931,17 @@ export interface Database {
           id: string; slug: string; name: string; status: 'open' | 'waitlist'; member_count: number;
           communes: { code: string; name: string; department_code: string; latitude: number; longitude: number; member_count: number; place_count: number }[];
         }[];
+      };
+      admin_zone_stats: {
+        Args: { zid: string };
+        Returns: {
+          members: number; new_30d: number; active_7d: number; active_30d: number; older_members: number; older_active_30d: number;
+          activities_30d: number; upcoming_activities: number; posts_30d: number;
+        }[];
+      };
+      admin_department_demand: {
+        Args: Record<string, never>;
+        Returns: { department_code: string; member_count: number; commune_count: number }[];
       };
       moderate_remove: {
         Args: { ttype: string; tid: string; ground: string; explanation: string; report?: string };

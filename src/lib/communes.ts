@@ -114,6 +114,50 @@ export async function intercommunalityCommunes(epciCode: string, signal?: AbortS
   }
 }
 
+// ── Départements ────────────────────────────────────────────────────────────
+
+export interface Department {
+  code: string;
+  name: string;
+}
+
+/** Recherche d'un département par nom ou par numéro ("17", "2A", "974"). */
+export async function searchDepartments(query: string, signal?: AbortSignal): Promise<Department[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const url = new URL('https://geo.api.gouv.fr/departements');
+  url.searchParams.set(/^(\d{2,3}|2[ab])$/i.test(q) ? 'code' : 'nom', q.toUpperCase());
+  url.searchParams.set('fields', 'nom,code');
+  url.searchParams.set('limit', '8');
+  try {
+    const res = await fetch(url.toString(), { signal });
+    if (!res.ok) return [];
+    const data: unknown = await res.json();
+    if (!Array.isArray(data)) return [];
+    return data
+      .filter((d): d is { code: string; nom: string } => typeof d?.code === 'string' && typeof d?.nom === 'string')
+      .map(d => ({ code: d.code, name: d.nom }));
+  } catch {
+    return [];
+  }
+}
+
+/** Toutes les communes d'un département (462 en Charente-Maritime). */
+export async function departmentCommunes(code: string, signal?: AbortSignal): Promise<Commune[]> {
+  if (!/^(\d{2,3}|2A|2B)$/.test(code)) return [];
+  const url = new URL(`https://geo.api.gouv.fr/departements/${code}/communes`);
+  url.searchParams.set('fields', FIELDS);
+  try {
+    const res = await fetch(url.toString(), { signal });
+    if (!res.ok) return [];
+    const data: unknown = await res.json();
+    if (!Array.isArray(data)) return [];
+    return data.map(toCommune).filter((c): c is Commune => c !== null);
+  } catch {
+    return [];
+  }
+}
+
 /** Libellé affiché : "La Flotte (17)". */
 export function communeLabel(c: { name: string; departmentCode: string }): string {
   return `${c.name} (${c.departmentCode})`;
