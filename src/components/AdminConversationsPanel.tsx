@@ -7,6 +7,7 @@ import type { Database } from '@/integrations/supabase/types';
 import { formatMessageTime } from '@/lib/constants';
 import { SALONS } from '@/lib/salons';
 import { cn } from '@/lib/utils';
+import { AttachmentAudio, AttachmentImageLink } from '@/components/Attachment';
 import ModerationDialog, { RemoveContentDialog } from '@/components/ModerationDialog';
 import { restoreMember, suspendMember } from '@/lib/moderation';
 
@@ -322,11 +323,9 @@ function ThreadViewer({
                   <span className="text-[10px] text-muted-foreground" style={{ fontFamily: 'Jost, sans-serif' }}>{formatMessageTime(m.created_at, t)}</span>
                 </div>
                 {m.attachment_type === 'image' && m.attachment_url ? (
-                  <a href={m.attachment_url} target="_blank" rel="noopener noreferrer">
-                    <img src={m.attachment_url} alt="" className="max-h-48 rounded-lg" />
-                  </a>
+                  <AttachmentImageLink address={m.attachment_url} alt={t('moderation.content.message')} imageClassName="max-h-48 rounded-lg" />
                 ) : m.attachment_type === 'audio' && m.attachment_url ? (
-                  <audio controls src={m.attachment_url} className="h-9 max-w-[220px]" />
+                  <AttachmentAudio address={m.attachment_url} className="h-9 max-w-[220px]" />
                 ) : (
                   <p className="text-sm break-words" style={{ fontFamily: 'Jost, sans-serif', lineHeight: 1.5 }}>{m.content}</p>
                 )}

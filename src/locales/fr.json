@@ -1,5 +1,6 @@
 {
   "common": {
+    "fileUnavailable": "Fichier indisponible",
     "loading": "Chargement...",
     "save": "Enregistrer",
     "cancel": "Annuler",
@@ -459,7 +460,7 @@
     "moderationAccessTitle": "Messages privés et modération",
     "moderationAccessBody": "Vos messages privés et de groupe ne sont pas lus de façon systématique. Dans le seul cadre du traitement d'un signalement, et pour garantir la sécurité de la communauté (notamment la protection des mineurs), l'exploitant du site peut accéder au contenu concerné, y compris à des conversations privées. Base légale : intérêt légitime (article 6.1.f du RGPD) tenant à la sécurité du service. Ces accès sont limités à ce qui est strictement nécessaire et journalisés (date et identifiant de la personne ayant consulté). Dans l'application, seule la conversation visée par un signalement en cours peut être ouverte, et cet accès prend fin dès que le signalement est traité. Vous pouvez vous opposer à ce traitement en nous écrivant ; nous examinerons votre demande au regard des impératifs de sécurité.",
     "retentionTitle": "Durée de conservation",
-    "retentionBody": "Vos données sont conservées tant que votre compte est actif. En cas de suppression de votre compte, vos données sont effacées définitivement, à l'exception des éléments que nous serions légalement tenus de conserver plus longtemps (par exemple en cas de signalement en cours de traitement). Le journal des accès de modération est conservé au maximum 12 mois. Une décision de modération (motif, extrait du contenu retiré, contestation) est conservée 12 mois, ou, pour une suspension de compte, 12 mois après sa levée. Une candidature de modérateur est conservée 12 mois après notre réponse.",
+    "retentionBody": "Vos données sont conservées tant que votre compte est actif. En cas de suppression de votre compte, vos données sont effacées définitivement, à l'exception des éléments que nous serions légalement tenus de conserver plus longtemps (par exemple en cas de signalement en cours de traitement). Le journal des accès de modération est conservé au maximum 12 mois. Une décision de modération (motif, extrait du contenu retiré, contestation) est conservée 12 mois, ou, pour une suspension de compte, 12 mois après sa levée. Une candidature de modérateur est conservée 12 mois après notre réponse. Une photo ou un message vocal supprimé est effacé de nos serveurs sous 48 heures.",
     "hostingTitle": "Hébergement et sous-traitants",
     "hostingBody": "L'application est hébergée sur Cloudflare Pages et utilise Supabase pour l'authentification, la base de données et le stockage des photos. Aucune donnée n'est revendue à des tiers.",
     "servicesTitle": "Services appelés par votre navigateur",

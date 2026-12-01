@@ -24,7 +24,7 @@ import { useLongPress } from '@/lib/useLongPress';
 import MiniProfileModal from '@/components/MiniProfileModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import { RemoveContentDialog } from '@/components/ModerationDialog';
-import ImageLightbox from '@/components/ImageLightbox';
+import { AttachmentAudio, AttachmentImage, AttachmentImageLink, AttachmentLightbox } from '@/components/Attachment';
 import MemberPicker from '@/components/MemberPicker';
 import { addGroupMembers, type PickableMember } from '@/lib/groupMembers';
 
@@ -910,13 +910,12 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
                   <div className={`max-w-[75%] rounded-2xl px-3 py-2 ${mine ? 'bg-primary' : 'bg-secondary'}`}
                     {...((mine || isAdmin) ? bindLongPress(() => setConfirmDeleteId(m.id)) : {})}>
                     {!mine && <p className={cn('text-xs font-semibold opacity-70 mb-0.5', mine ? '' : 'text-foreground')}>{senderNames[m.user_id] || '...'}</p>}
-                    <audio controls src={m.attachment_url} className="h-9 max-w-[220px]" />
+                    <AttachmentAudio address={m.attachment_url} className="h-9 max-w-[220px]" />
                   </div>
                 ) : m.attachment_type === 'image' && m.attachment_url ? (
-                  <a href={m.attachment_url} target="_blank" rel="noopener noreferrer" className="block max-w-[75%] rounded-2xl overflow-hidden select-none"
-                    {...((mine || isAdmin) ? bindLongPress(() => setConfirmDeleteId(m.id)) : {})}>
-                    <img src={m.attachment_url} alt={t('salonView.sentPhoto')} className="max-h-64 w-auto object-cover" />
-                  </a>
+                  <AttachmentImageLink address={m.attachment_url} alt={t('salonView.sentPhoto')} imageClassName="max-h-64 w-auto object-cover"
+                    className="block max-w-[75%] rounded-2xl overflow-hidden select-none"
+                    {...((mine || isAdmin) ? bindLongPress(() => setConfirmDeleteId(m.id)) : {})} />
                 ) : (
                   <div className={`max-w-[75%] rounded-2xl px-4 py-2.5 text-sm select-none active:opacity-70 transition-opacity ${mine ? 'bg-primary text-white' : 'bg-secondary text-foreground'}`}
                     style={{ fontFamily: 'Jost, sans-serif' }}
@@ -1225,9 +1224,9 @@ function ForumView({ onBack }: { onBack: () => void }) {
           {pendingAttachment && (
             <div className="relative inline-block">
               {pendingAttachment.type === 'image' ? (
-                <img src={pendingAttachment.url} alt={t('forumView.photoToPublish')} className="max-h-32 rounded-xl" />
+                <AttachmentImage address={pendingAttachment.url} alt={t('forumView.photoToPublish')} className="max-h-32 rounded-xl" />
               ) : (
-                <audio controls src={pendingAttachment.url} className="h-9" />
+                <AttachmentAudio address={pendingAttachment.url} className="h-9" />
               )}
               <button onClick={() => setPendingAttachment(null)}
                 className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-white flex items-center justify-center">
@@ -1296,11 +1295,11 @@ function ForumView({ onBack }: { onBack: () => void }) {
             <p className="text-sm" style={{ fontFamily: 'Jost, sans-serif', lineHeight: 1.6 }}>{post.content}</p>
             {post.attachment_type === 'image' && post.attachment_url && (
               <button onClick={() => setLightboxUrl(post.attachment_url!)} className="block w-full rounded-xl overflow-hidden">
-                <img src={post.attachment_url} alt={t('forumView.postPhoto')} className="max-h-72 w-full object-cover" />
+                <AttachmentImage address={post.attachment_url} alt={t('forumView.postPhoto')} className="max-h-72 w-full object-cover" />
               </button>
             )}
             {post.attachment_type === 'audio' && post.attachment_url && (
-              <audio controls src={post.attachment_url} className="h-9 max-w-full" />
+              <AttachmentAudio address={post.attachment_url} className="h-9 max-w-full" />
             )}
             <div className="flex items-center gap-4 pt-1">
               <div className="flex items-center gap-1">
@@ -1359,7 +1358,7 @@ function ForumView({ onBack }: { onBack: () => void }) {
           onClose={() => setConfirmDeletePostId(null)} />
       ))}
 
-      {lightboxUrl && <ImageLightbox src={lightboxUrl} alt={t('forumView.postPhoto')} onClose={() => setLightboxUrl(null)} />}
+      {lightboxUrl && <AttachmentLightbox address={lightboxUrl} alt={t('forumView.postPhoto')} onClose={() => setLightboxUrl(null)} />}
 
       <BottomNav />
     </div>
