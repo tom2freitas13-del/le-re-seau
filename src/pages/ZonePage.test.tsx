@@ -35,7 +35,7 @@ describe('zone page', () => {
   it('presents an open zone', async () => {
     open('/rodez');
     expect(await screen.findByRole('heading', { level: 1, name: 'Rodez' })).toBeInTheDocument();
-    expect(screen.getByText('60 membres inscrits')).toBeInTheDocument();
+    expect(screen.getByText('60 membres y vivent ou y passent du temps')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Onet' })).toHaveAttribute('href', '/rodez/onet');
     expect(robots()).toBeNull();
   });
@@ -69,7 +69,7 @@ describe('zone page', () => {
 describe('commune page', () => {
   it('shows a commune, and only its places in its zone', async () => {
     open('/rodez/rodez');
-    expect(await screen.findByText('20 membres du Ré-seau habitent à Rodez')).toBeInTheDocument();
+    expect(await screen.findByText('20 membres du Ré-seau vivent ou passent du temps à Rodez')).toBeInTheDocument();
     expect(sb.calls.some(c => c.name === 'points_of_interest' && c.op === 'eq' && c.args[0] === 'zone_id' && c.args[1] === 'z')).toBe(true);
     expect(robots()).toBeNull();
   });
