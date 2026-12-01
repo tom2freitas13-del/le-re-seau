@@ -1,10 +1,12 @@
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { ArrowLeft } from 'lucide-react';
+import { useSeo } from '@/lib/useSeo';
 import BottomNav from '@/components/BottomNav';
 
 export default function TermsOfService() {
   const { t } = useTranslation();
+  useSeo(`${t('terms.title')} | Le Ré-seau`, t('terms.intro'), '/terms');
   const navigate = useNavigate();
   const handleBack = () => (window.history.length > 1 ? navigate(-1) : navigate('/'));
 

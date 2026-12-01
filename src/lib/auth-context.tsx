@@ -35,11 +35,12 @@ interface AuthContextType {
   signOut: () => Promise<void>;
 }
 
-const AuthContext = createContext<AuthContextType>({
+/** What someone without an account gets (also used by the build-time rendering). */
+export const VISITOR: AuthContextType = {
   user: null,
   session: null,
-  loading: true,
-  rolesLoading: true,
+  loading: false,
+  rolesLoading: false,
   isAdmin: false,
   isBanned: false,
   isOwner: false,
@@ -51,7 +52,9 @@ const AuthContext = createContext<AuthContextType>({
   isModerator: false,
   canModerate: () => false,
   signOut: async () => {},
-});
+};
+
+export const AuthContext = createContext<AuthContextType>({ ...VISITOR, loading: true, rolesLoading: true });
 
 export const useAuth = () => useContext(AuthContext);
 

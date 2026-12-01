@@ -465,17 +465,18 @@
     "cookiesBody": "Nous utilisons uniquement les cookies techniques nécessaires à l'authentification et au fonctionnement du site. Le stockage local de votre navigateur garde aussi votre langue, vos préférences d'affichage et, avant l'inscription, la commune que vous avez vérifiée sur la page d'accueil. Aucun cookie publicitaire ni de suivi tiers."
   },
   "cityPage": {
-    "metaTitle": "{{city}} — communauté locale île de Ré | Le Ré-seau",
-    "metaDescription": "{{tagline}}. Rejoignez la communauté locale de {{city}} sur Le Ré-seau : activités, rencontres et bons plans entre voisins de l'Île de Ré.",
-    "memberCount_one": "{{count}} membre de Le Ré-seau habite à {{city}}",
-    "memberCount_other": "{{count}} membres de Le Ré-seau habitent à {{city}}",
+    "tagline": "Les gens d'à côté, dans la communauté {{zone}}",
+    "description": "Tu vis à {{city}} ({{department}}), ou tu y passes du temps ? Le Ré-seau réunit les gens du coin : une balade à plusieurs, un coup de main pour un déménagement, une question à poser aux voisins. {{city}} fait partie de la communauté « {{zone}} ».",
+    "metaTitle": "{{city}} : sorties, amis et entraide | Le Ré-seau",
+    "metaDescription": "{{tagline}}. Rejoins tes voisins de {{city}} sur Le Ré-seau : sorties, rencontres amicales, coups de main. Gratuit et sans publicité.",
+    "memberCount_one": "{{count}} membre du Ré-seau habite à {{city}}",
+    "memberCount_other": "{{count}} membres du Ré-seau habitent à {{city}}",
     "nearbyTitle": "À voir dans le coin",
-    "ctaTitle": "Rejoignez la communauté de {{city}}",
-    "ctaSubtitle": "Activités, rencontres et bons plans entre voisins, toute l'année.",
+    "ctaTitle": "Rejoins la communauté de {{city}}",
+    "ctaSubtitle": "Sorties, rencontres et coups de main entre voisins, toute l'année. Gratuit et sans publicité.",
     "ctaJoin": "Créer mon profil",
     "ctaJoined": "Voir la communauté",
-    "otherCitiesTitle": "Les autres villages de l'île",
-    "viewMap": "Voir sur la carte de l'île"
+    "otherCitiesTitle": "Juste à côté"
   },
   "cityVillages": {
     "rivedoux-plage": {
@@ -1382,5 +1383,29 @@
       "poi_review": "Avis sur un lieu",
       "user_review": "Avis sur un membre"
     }
+  },
+  "zonePage": {
+    "home": "Accueil",
+    "breadcrumb": "Fil d'Ariane",
+    "loadError": "Impossible de charger cette page.",
+    "tagline": "Sorties, amis et coups de main entre voisins",
+    "metaTitle": "Communauté {{zone}} : sorties et entraide | Le Ré-seau",
+    "metaDescription": "Fais-toi des amis, organise des sorties et entraide-toi avec tes voisins de la zone {{zone}}. Gratuit et sans publicité. Ce n'est pas un site de rencontre.",
+    "intro": "La communauté « {{zone}} » est ouverte. Propose une sortie, rejoins celle d'un voisin, pose une question dans les salons ou trouve un coup de main près de chez toi.",
+    "memberCount_one": "{{count}} membre inscrit",
+    "memberCount_other": "{{count}} membres inscrits",
+    "ctaTitle": "Rejoins la communauté {{zone}}",
+    "communesTitle": "Les communes de la communauté",
+    "moreCommunes_one": "et {{count}} autre commune.",
+    "moreCommunes_other": "et {{count}} autres communes.",
+    "waitTagline": "Bientôt ouvert, si assez de voisins s'inscrivent",
+    "waitMetaTitle": "{{zone}} : bientôt sur Le Ré-seau",
+    "waitMetaDescription": "Le Ré-seau n'est pas encore ouvert dans la zone {{zone}}. Inscris-toi sur la liste d'attente : chaque inscription compte.",
+    "waitBody": "Pas encore ouvert ici. Nous ouvrons une communauté quand assez de voisins sont inscrits, pour que personne n'arrive dans un lieu vide.",
+    "waitCount_one": "{{count}} personne attend déjà",
+    "waitCount_other": "{{count}} personnes attendent déjà",
+    "waitTitle": "Fais ouvrir {{zone}}",
+    "waitHint": "Inscris-toi, puis partage cette page à tes voisins.",
+    "waitCta": "M'inscrire sur la liste d'attente"
   }
 }

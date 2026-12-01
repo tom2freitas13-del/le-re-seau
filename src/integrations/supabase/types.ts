@@ -924,6 +924,13 @@ export interface Database {
           reason: string; details: string | null; reported_at: string;
         }[];
       };
+      public_zones: {
+        Args: { only_slug?: string };
+        Returns: {
+          id: string; slug: string; name: string; status: 'open' | 'waitlist'; member_count: number;
+          communes: { code: string; name: string; department_code: string; latitude: number; longitude: number; member_count: number; place_count: number }[];
+        }[];
+      };
       moderate_remove: {
         Args: { ttype: string; tid: string; ground: string; explanation: string; report?: string };
         Returns: undefined;

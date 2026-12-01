@@ -465,17 +465,18 @@
     "cookiesBody": "We only use technical cookies necessary for authentication and the site's operation. Your browser local storage also keeps your language, your display preferences and, before signing up, the town you checked on the home page. No advertising or third-party tracking cookies."
   },
   "cityPage": {
-    "metaTitle": "{{city}} — local Île de Ré community | Le Ré-seau",
-    "metaDescription": "{{tagline}}. Join the local community of {{city}} on Le Ré-seau: activities, meetups and local tips between Île de Ré neighbors.",
+    "tagline": "The people next door, in the {{zone}} community",
+    "description": "Do you live in {{city}} ({{department}}), or spend time there? Le Ré-seau brings locals together: a walk with others, a hand with a move, a question for the neighbours. {{city}} is part of the \"{{zone}}\" community.",
+    "metaTitle": "{{city}}: outings, friends and help | Le Ré-seau",
+    "metaDescription": "{{tagline}}. Join your neighbours in {{city}} on Le Ré-seau: outings, friends, small favours. Free, no ads.",
     "memberCount_one": "{{count}} Le Ré-seau member lives in {{city}}",
     "memberCount_other": "{{count}} Le Ré-seau members live in {{city}}",
     "nearbyTitle": "Worth seeing nearby",
     "ctaTitle": "Join the {{city}} community",
-    "ctaSubtitle": "Activities, meetups and local tips between neighbors, all year round.",
+    "ctaSubtitle": "Outings, friends and small favours between neighbours, all year round. Free, no ads.",
     "ctaJoin": "Create my profile",
     "ctaJoined": "See the community",
-    "otherCitiesTitle": "The island's other villages",
-    "viewMap": "View on the island map"
+    "otherCitiesTitle": "Close by"
   },
   "cityVillages": {
     "rivedoux-plage": {
@@ -1382,5 +1383,29 @@
       "poi_review": "Place review",
       "user_review": "Member review"
     }
+  },
+  "zonePage": {
+    "home": "Home",
+    "breadcrumb": "Breadcrumb",
+    "loadError": "This page could not be loaded.",
+    "tagline": "Outings, friends and small favours between neighbours",
+    "metaTitle": "{{zone}} community: outings and help | Le Ré-seau",
+    "metaDescription": "Make friends, organise outings and help your neighbours in the {{zone}} area. Free, no ads. Not a dating site.",
+    "intro": "The \"{{zone}}\" community is open. Suggest an outing, join a neighbour's, ask a question in the chat rooms or find a hand close to home.",
+    "memberCount_one": "{{count}} registered member",
+    "memberCount_other": "{{count}} registered members",
+    "ctaTitle": "Join the {{zone}} community",
+    "communesTitle": "Towns of the community",
+    "moreCommunes_one": "and {{count}} other town.",
+    "moreCommunes_other": "and {{count}} other towns.",
+    "waitTagline": "Opening soon, if enough neighbours sign up",
+    "waitMetaTitle": "{{zone}}: coming soon to Le Ré-seau",
+    "waitMetaDescription": "Le Ré-seau is not open in the {{zone}} area yet. Join the waiting list: every sign-up counts.",
+    "waitBody": "Not open here yet. We open a community once enough neighbours have signed up, so that nobody arrives in an empty place.",
+    "waitCount_one": "{{count}} person is already waiting",
+    "waitCount_other": "{{count}} people are already waiting",
+    "waitTitle": "Get {{zone}} opened",
+    "waitHint": "Sign up, then share this page with your neighbours.",
+    "waitCta": "Join the waiting list"
   }
 }

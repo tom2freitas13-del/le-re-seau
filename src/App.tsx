@@ -9,7 +9,9 @@ import { PresenceProvider } from "@/lib/presence-context";
 import { UnreadProvider } from "@/lib/unread-context";
 import BannedScreen from "@/components/BannedScreen";
 import AgeGate from "@/components/AgeGate";
+import PrerenderSwap from "@/components/PrerenderSwap";
 import { isAgeGateExempt } from "@/lib/ageGate";
+import { isZonePath } from "@/lib/routes";
 import InstallBanner from "@/components/InstallBanner";
 import { useGlobalMessageNotifications } from "@/lib/useGlobalMessageNotifications";
 import { useGlobalPointsNotifications } from "@/lib/useGlobalPointsNotifications";
@@ -39,6 +41,7 @@ const PrivacyPolicy = lazy(() => import("./pages/PrivacyPolicy"));
 const TermsOfService = lazy(() => import("./pages/TermsOfService"));
 const LegalNotice = lazy(() => import("./pages/LegalNotice"));
 const Admin = lazy(() => import("./pages/Admin"));
+const ZonePage = lazy(() => import("./pages/ZonePage"));
 const CityPage = lazy(() => import("./pages/CityPage"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const Decisions = lazy(() => import("./pages/Decisions"));
@@ -67,9 +70,8 @@ function AppRoutes() {
 
   // BUG FIX / sécurité : un compte banni voit un écran de blocage à la place
   // du reste de l'application, sur toutes les pages sauf celles toujours accessibles.
-  // Les pages villes (/ile-de-re/*) sont publiques par nature (SEO), donc
-  // toujours accessibles elles aussi, sans lister chacune des 10 communes.
-  const alwaysAccessible = ALWAYS_ACCESSIBLE.includes(location.pathname) || location.pathname.startsWith('/ile-de-re/');
+  // Les pages de zone et de commune sont publiques par nature (SEO).
+  const alwaysAccessible = ALWAYS_ACCESSIBLE.includes(location.pathname) || isZonePath(location.pathname);
   if (!loading && isBanned && !alwaysAccessible) {
     return <BannedScreen />;
   }
@@ -105,11 +107,14 @@ function AppRoutes() {
           <Route path="/groups/:groupId" element={<GroupChat />} />
           <Route path="/discussions" element={<Discussions />} />
           <Route path="/admin" element={<Admin />} />
-          <Route path="/ile-de-re/:city" element={<CityPage />} />
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/decisions" element={<Decisions />} />
+          {/* Public pages of a zone and of its communes: /ile-de-re, /ile-de-re/loix */}
+          <Route path="/:zoneSlug" element={<ZonePage />} />
+          <Route path="/:zoneSlug/:communeSlug" element={<CityPage />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
+        <PrerenderSwap />
       </Suspense>
     </>
   );
