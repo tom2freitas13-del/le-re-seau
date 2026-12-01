@@ -3,7 +3,7 @@ import type { Commune } from '@/lib/communes';
 /**
  * Profile columns for a chosen commune (null clears the location). The
  * database recomputes the zone and, for a commune that belongs to a zone,
- * uses its official coordinates (see 076_geo_zones.sql).
+ * uses its official coordinates (see geo_zones.sql).
  */
 export function communeToProfileColumns(commune: Commune | null) {
   return {

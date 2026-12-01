@@ -41,7 +41,7 @@ describe('what a minor profile shows', () => {
   });
 
   it('cleans the profiles that exist when the migration is applied', async () => {
-    const file = '086_minor_protection.sql';
+    const file = '20261201081801_minor_protection.sql';
     const old = await freshDatabase(files => files.filter(f => f < file));
     const teen = await createUser(old, 'Teen', { age: 16, instagram: 'insta', interests: ['plage', 'apéro'], name: 'Teen', bio: 'b', photo_url: 'p', status: 'resident', availability: 'summer', city: 'Loix' });
     const adult = await createUser(old, 'Adult', { age: 30, instagram: 'grown', interests: ['apéro'] });

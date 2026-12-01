@@ -12,7 +12,7 @@ interface AddMembersModalProps {
   onAdded: (members: PickableMember[]) => void;
 }
 
-/** For the creator of a group: groups are by invitation (087). */
+/** For the creator of a group: groups are by invitation (groups_by_invitation). */
 export default function AddMembersModal({ groupId, onClose, onAdded }: AddMembersModalProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<PickableMember[]>([]);

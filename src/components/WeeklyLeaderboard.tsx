@@ -30,7 +30,7 @@ export default function WeeklyLeaderboard() {
   useEffect(() => {
     if (!zone) return;
     let cancelled = false;
-    // Classement de la zone calculé côté base (voir 077) : rang personnel
+    // Classement de la zone calculé côté base (voir profile_effective_zone_field) : rang personnel
     // calculable même hors du top, sans charger tout le classement national.
     supabase.rpc('zone_weekly_leaderboard', { zid: zone.id }).then(({ data }) => {
       if (!cancelled) setRanked(data || []);

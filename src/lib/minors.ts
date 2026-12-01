@@ -1,6 +1,6 @@
 import { INTEREST_OPTIONS } from '@/lib/constants';
 
-// The rules themselves are enforced by the database (migration 086); these
+// The rules themselves are enforced by the database (migration minor_protection); these
 // helpers only keep the forms consistent with them.
 export const ADULT_AGE = 18;
 

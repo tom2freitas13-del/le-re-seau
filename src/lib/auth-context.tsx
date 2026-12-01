@@ -25,7 +25,7 @@ interface AuthContextType {
   // Signed-in member who never declared an age (see AgeGate).
   needsAge: boolean;
   ageSaved: (age: number) => void;
-  // Zones dont l'utilisateur est modérateur (nommé par un admin, migration 080).
+  // Zones dont l'utilisateur est modérateur (nommé par un admin, migration zone_moderators).
   moderatedZoneIds: string[];
   isModerator: boolean;
   // Peut supprimer les contenus publics / traiter les signalements de cette

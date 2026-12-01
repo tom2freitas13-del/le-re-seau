@@ -32,7 +32,7 @@ function StatusPill({ status }: { status: 'open' | 'waitlist' }) {
  * (une par une ou par intercommunalité), l'ouvrir ou la mettre en liste
  * d'attente, et voir où se trouvent les membres sans zone ouverte.
  * Les règles (admin uniquement, zone par défaut protégée…) sont appliquées
- * côté base (migrations 076, 079) ; cet écran n'est qu'une interface.
+ * côté base (migrations geo_zones, zone_admin) ; cet écran n'est qu'une interface.
  */
 export default function AdminZonesPanel() {
   const { t } = useTranslation();
@@ -525,7 +525,7 @@ function ZoneEditor({ zone, zones, onChanged, onBack, onDeleted }: {
 }
 
 // ─────────────────────────────────────────────────────────────
-// Modérateurs d'une zone (nommés par un admin, migration 080)
+// Modérateurs d'une zone (nommés par un admin, migration zone_moderators)
 // ─────────────────────────────────────────────────────────────
 type ZoneModerator = Database['public']['Functions']['admin_zone_moderators']['Returns'][number];
 type MemberHit = { user_id: string; name: string | null; commune_name: string | null };

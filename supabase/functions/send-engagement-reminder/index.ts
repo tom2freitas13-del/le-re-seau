@@ -1,5 +1,5 @@
 // Edge Function : relance d'engagement (notification push générique) envoyée
-// par la tâche planifiée `engagement-reminder-job` (voir migration 081).
+// par la tâche planifiée `engagement-reminder-job` (voir migration engagement_reminder_job).
 //
 // Authentifiée par le secret partagé WEBHOOK_SECRET, comme send-push :
 // auparavant, la clé publique du site suffisait pour la déclencher, donc

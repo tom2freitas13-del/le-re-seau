@@ -12,7 +12,7 @@ import ConfirmDialog from '@/components/ConfirmDialog';
  * Owner-only "Conversations" section of the moderation space, read-only.
  * Private and group conversations can only be opened while a report about them
  * is pending; opening is logged and the access closes once the report is
- * handled. Enforced by the database (migration 082), not by this screen.
+ * handled. Enforced by the database (migration report_scoped_conversation_access), not by this screen.
  */
 
 type Tab = 'reported' | 'salons';

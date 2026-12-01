@@ -8,7 +8,7 @@ export interface PickableMember {
 
 /**
  * Adds people to a group one created and returns those really added: the
- * database skips blocked members and minors who are not close in age (086, 087).
+ * database skips blocked members and minors who are not close in age (minor_protection, groups_by_invitation).
  */
 export async function addGroupMembers(groupId: string, members: PickableMember[]): Promise<PickableMember[]> {
   if (!members.length) return [];

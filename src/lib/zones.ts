@@ -19,7 +19,7 @@ export function slugify(name: string): string {
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-/** Format attendu par la fonction admin_add_zone_communes (079). */
+/** Format attendu par la fonction admin_add_zone_communes (zone_admin). */
 export function toZoneCommunePayload(communes: Commune[]) {
   return communes.map(c => ({
     code: c.code,

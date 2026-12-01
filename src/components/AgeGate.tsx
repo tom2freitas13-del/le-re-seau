@@ -8,7 +8,7 @@ import { MAX_AGE, MIN_AGE } from '@/lib/constants';
 
 /**
  * Full-screen step for members who never declared their age: it is needed to
- * protect minors (086) and for the minimum age of activities.
+ * protect minors (minor_protection) and for the minimum age of activities.
  */
 export default function AgeGate() {
   const { t } = useTranslation();
