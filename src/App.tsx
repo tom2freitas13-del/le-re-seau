@@ -8,6 +8,8 @@ import { AuthProvider, useAuth } from "@/lib/auth-context";
 import { PresenceProvider } from "@/lib/presence-context";
 import { UnreadProvider } from "@/lib/unread-context";
 import BannedScreen from "@/components/BannedScreen";
+import AgeGate from "@/components/AgeGate";
+import { isAgeGateExempt } from "@/lib/ageGate";
 import InstallBanner from "@/components/InstallBanner";
 import { useGlobalMessageNotifications } from "@/lib/useGlobalMessageNotifications";
 import { useGlobalPointsNotifications } from "@/lib/useGlobalPointsNotifications";
@@ -56,7 +58,7 @@ const queryClient = new QueryClient();
 const ALWAYS_ACCESSIBLE = ['/', '/about', '/auth', '/reset-password', '/community-rules', '/privacy', '/terms', '/legal-notice'];
 
 function AppRoutes() {
-  const { isBanned, loading } = useAuth();
+  const { isBanned, needsAge, loading } = useAuth();
   const location = useLocation();
   useGlobalMessageNotifications();
   useGlobalPointsNotifications();
@@ -69,6 +71,9 @@ function AppRoutes() {
   const alwaysAccessible = ALWAYS_ACCESSIBLE.includes(location.pathname) || location.pathname.startsWith('/ile-de-re/');
   if (!loading && isBanned && !alwaysAccessible) {
     return <BannedScreen />;
+  }
+  if (!loading && needsAge && !isBanned && !isAgeGateExempt(location.pathname)) {
+    return <AgeGate />;
   }
 
   return (

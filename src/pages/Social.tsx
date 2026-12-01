@@ -13,6 +13,7 @@ import WeeklyLeaderboard from '@/components/WeeklyLeaderboard';
 import { computeMatchScore } from '@/lib/matchScore';
 import { INTEREST_OPTIONS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import { distanceBetween } from '@/lib/geo';
 
 interface Profile {
   id: string;
@@ -25,6 +26,9 @@ interface Profile {
   status: string | null;
   availability: string | null;
   city?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  search_radius_km?: number | null;
   instagram?: string | null;
   linkedin?: string | null;
   is_admin?: boolean | null;
@@ -51,7 +55,7 @@ const DISPLAY_PAGE_SIZE = 20;
 
 export default function Social() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, zone } = useAuth();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const cityFilter = searchParams.get('city');
@@ -79,17 +83,19 @@ export default function Social() {
   }, [user]);
 
   const loadAllProfiles = useCallback(async () => {
-    if (!user) return;
+    if (!user || !zone) return;
     setLoading(true);
+    // Membres de la communauté locale (zone effective, champ calculé côté base).
     const { data } = await supabase
       .from('profiles')
       .select('*')
+      .filter('effective_zone', 'eq', zone.id)
       .not('name', 'is', null)
       .neq('user_id', user.id)
       .limit(1000);
     setProfiles(data || []);
     setLoading(false);
-  }, [user]);
+  }, [user, zone]);
 
   useEffect(() => {
     if (!user) { navigate('/auth'); return; }
@@ -172,12 +178,13 @@ export default function Social() {
     .filter(({ score }) => score > 0)
     .sort((a, b) => onlineFirst(a, b) || b.score - a.score);
 
-  // "À proximité" = même ville de résidence (profile.city, rempli dans
-  // Profil) plutôt qu'une notion de disponibilité — l'île ne fait que 30km,
-  // la commune suffit à repérer les gens du coin.
+  // "À proximité" = membres dont la commune est dans MON rayon (Profil),
+  // du plus proche au plus loin, puis par affinité.
+  const radiusKm = myProfile?.search_radius_km ?? 25;
   const proximity = withScores
-    .filter(({ profile }) => !!profile.city && profile.city === myProfile?.city)
-    .sort((a, b) => b.score - a.score);
+    .map(entry => ({ ...entry, distance: distanceBetween(myProfile, entry.profile) }))
+    .filter((entry): entry is typeof entry & { distance: number } => entry.distance !== null && entry.distance <= radiusKm)
+    .sort((a, b) => a.distance - b.distance || b.score - a.score);
 
   const online = onlineProfiles
     .filter(profile => !isBlocked(profile.user_id))
@@ -323,7 +330,7 @@ export default function Social() {
                 : activeTab === 'suggestions'
                 ? t('social.emptySuggestions')
                 : activeTab === 'proximity'
-                ? (myProfile?.city ? t('social.emptyProximity') : t('social.emptyProximityNoCity'))
+                ? (myProfile?.latitude != null ? t('social.emptyProximity', { km: radiusKm }) : t('social.emptyProximityNoCity'))
                 : t('social.emptyOnline')}
             </p>
           </div>

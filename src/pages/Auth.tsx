@@ -16,7 +16,8 @@ type AuthMode = 'login' | 'signup' | 'forgot';
 
 export default function Auth() {
   const { t } = useTranslation();
-  const [mode, setMode] = useState<AuthMode>('login');
+  const [mode, setMode] = useState<AuthMode>(() =>
+    new URLSearchParams(window.location.search).get('mode') === 'signup' ? 'signup' : 'login');
   const isLogin = mode === 'login';
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

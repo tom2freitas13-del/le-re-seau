@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Share2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/lib/auth-context';
-import { buildReferralLink } from '@/lib/referral';
+import { shareReferralLink } from '@/lib/referral';
 
 // Bannière compacte sur l'accueil pour mettre en avant le parrainage,
 // devenu le plus gros levier de points depuis le rééquilibrage du barème
@@ -14,18 +14,9 @@ export default function ReferralBanner() {
   if (!user) return null;
 
   const handleShare = async () => {
-    const url = buildReferralLink(user.id);
-    const shareData = { title: 'Le Ré-seau', text: t('profile.referralShareText'), url };
-    if (navigator.share && navigator.canShare?.(shareData)) {
-      try { await navigator.share(shareData); } catch { /* l'utilisateur a annulé le partage, rien à faire */ }
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(url);
-      toast.success(t('profile.referralLinkCopied'));
-    } catch {
-      toast.error(t('profile.referralCopyError'));
-    }
+    const result = await shareReferralLink(user.id, t('profile.referralShareText'));
+    if (result === 'copied') toast.success(t('profile.referralLinkCopied'));
+    if (result === 'failed') toast.error(t('profile.referralCopyError'));
   };
 
   return (

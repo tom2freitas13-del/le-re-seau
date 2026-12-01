@@ -37,6 +37,12 @@ Autres commandes : `npm run build` (production), `npm run lint`, `npm run test`.
 
 Le schéma de la base se trouve dans `supabase/migrations/` : appliquer les fichiers dans l'ordre (`001_…` → dernier numéro) sur un projet Supabase. Les Edge Functions sont dans `supabase/functions/`.
 
+`npm run test` rejoue aussi **toutes les migrations** sur une base Postgres en mémoire ([PGlite](https://pglite.dev)) et vérifie les règles d'accès (RLS), les déclencheurs et les notifications (`supabase/tests/`). Aucun projet Supabase n'est nécessaire pour ces tests.
+
+## Communautés locales (zones)
+
+Chaque membre choisit sa commune (référentiel officiel de l'[API Géo](https://geo.api.gouv.fr)). Seul le centre de la commune est enregistré, jamais une position précise. Les communes sont regroupées en **zones** (une communauté locale : « Île de Ré »…), ouvertes ou en liste d'attente. Les contenus (fil, forum, salons, activités, annonces, stories) sont rattachés côté serveur à la zone de leur auteur, et les notifications restent dans la zone.
+
 ## Sécurité
 
 Toutes les données sont protégées par des policies **Row Level Security** au niveau de la base : chaque utilisateur ne peut consulter ou modifier que ce qui le concerne. Les photos (profils, activités) sont stockées dans des espaces isolés par utilisateur, avec un accès en écriture restreint au propriétaire.

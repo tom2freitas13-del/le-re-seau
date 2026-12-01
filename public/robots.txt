@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /admin
+Disallow: /chat/
+Disallow: /profile
+Disallow: /settings
+
+Sitemap: https://re-seau.fr/sitemap.xml

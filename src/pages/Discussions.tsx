@@ -24,6 +24,8 @@ import { useLongPress } from '@/lib/useLongPress';
 import MiniProfileModal from '@/components/MiniProfileModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
 import ImageLightbox from '@/components/ImageLightbox';
+import MemberPicker from '@/components/MemberPicker';
+import { addGroupMembers, type PickableMember } from '@/lib/groupMembers';
 
 interface SalonMessage {
   id: string;
@@ -76,7 +78,7 @@ interface SearchedProfile {
 
 export default function Discussions() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, zone } = useAuth();
   const navigate = useNavigate();
   const [view, setView] = useState<'list' | 'salon' | 'forum' | 'messages'>('list');
   const [activeSalon, setActiveSalon] = useState<string | null>(null);
@@ -89,16 +91,16 @@ export default function Discussions() {
   useEffect(() => { if (!user) navigate('/auth'); }, [user, navigate]);
 
   const loadForumUnread = useCallback(async () => {
-    if (!user) return;
+    if (!user || !zone) return;
     const { data: read } = await supabase.from('forum_reads').select('last_read_at').eq('user_id', user.id).maybeSingle();
-    let query = supabase.from('forum_posts').select('*', { count: 'exact', head: true }).neq('author_id', user.id);
+    let query = supabase.from('forum_posts').select('*', { count: 'exact', head: true }).eq('zone_id', zone.id).neq('author_id', user.id);
     if (read) query = query.gt('created_at', read.last_read_at);
     const { count } = await query;
     setForumUnread(count || 0);
-  }, [user]);
+  }, [user, zone]);
 
   const loadSalonUnread = useCallback(async () => {
-    if (!user) return;
+    if (!user || !zone) return;
     const { data: reads } = await supabase.from('salon_reads').select('salon, last_read_at').eq('user_id', user.id);
     const lastRead: Record<string, string> = {};
     (reads || []).forEach(r => { lastRead[r.salon] = r.last_read_at; });
@@ -110,6 +112,7 @@ export default function Discussions() {
       let q = supabase
         .from('salon_messages')
         .select('id', { count: 'exact', head: true })
+        .eq('zone_id', zone.id)
         .eq('salon', s.id)
         .neq('user_id', user.id);
       if (lastRead[s.id]) q = q.gt('created_at', lastRead[s.id]);
@@ -117,27 +120,27 @@ export default function Discussions() {
       return [s.id, count || 0] as const;
     }));
     setSalonUnread(Object.fromEntries(entries.filter(([, c]) => c > 0)));
-  }, [user]);
+  }, [user, zone]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !zone) return;
     loadSalonUnread();
     const channel = supabase
       .channel(`salon-unread-${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'salon_messages' }, () => loadSalonUnread())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'salon_messages', filter: `zone_id=eq.${zone.id}` }, () => loadSalonUnread())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, loadSalonUnread]);
+  }, [user, zone, loadSalonUnread]);
 
   useEffect(() => {
-    if (!user) return;
+    if (!user || !zone) return;
     loadForumUnread();
     const channel = supabase
       .channel(`forum-unread-${user.id}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'forum_posts' }, () => loadForumUnread())
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'forum_posts', filter: `zone_id=eq.${zone.id}` }, () => loadForumUnread())
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [user, loadForumUnread]);
+  }, [user, zone, loadForumUnread]);
 
   if (view === 'salon' && activeSalon) {
     return <SalonView salonId={activeSalon} onBack={() => { setView('list'); loadSalonUnread(); }} />;
@@ -264,7 +267,7 @@ export default function Discussions() {
 // ─────────────────────────────────────────────────────────────
 function MessagesView({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, zone } = useAuth();
   const navigate = useNavigate();
   const [conversations, setConversations] = useState<PrivateConversation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -352,11 +355,12 @@ function MessagesView({ onBack }: { onBack: () => void }) {
   // d'affinité que Social — jusqu'ici il fallait passer par Communauté pour
   // trouver quelqu'un avec qui démarrer une conversation privée.
   const loadSuggestions = useCallback(async () => {
-    if (!user) return;
+    if (!user || !zone) return;
     const { data: mine } = await supabase.from('profiles').select('interests, status, availability').eq('user_id', user.id).single();
     if (!mine?.interests?.length) return;
     const { data: others } = await supabase.from('profiles')
       .select('user_id, name, photo_url, interests, status, availability')
+      .filter('effective_zone', 'eq', zone.id)
       .not('name', 'is', null).neq('user_id', user.id).limit(100);
     if (!others) return;
     const scored = others
@@ -365,7 +369,7 @@ function MessagesView({ onBack }: { onBack: () => void }) {
       .sort((a, b) => b.score - a.score)
       .slice(0, 10);
     setSuggestions(scored);
-  }, [user]);
+  }, [user, zone]);
 
   useEffect(() => { loadConversations(); loadGroups(); loadSuggestions(); }, [loadConversations, loadGroups, loadSuggestions]);
 
@@ -560,12 +564,6 @@ function MessagesView({ onBack }: { onBack: () => void }) {
   );
 }
 
-interface PickableMember {
-  user_id: string;
-  name: string | null;
-  photo_url: string | null;
-}
-
 function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const { t } = useTranslation();
   const { user } = useAuth();
@@ -574,40 +572,7 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
   const [emoji, setEmoji] = useState('💬');
   const [loading, setLoading] = useState(false);
   const emojiOptions = ['💬', '🏖️', '🚲', '🏄', '⛵', '🍷', '🥾', '🎾'];
-  const [memberSearch, setMemberSearch] = useState('');
-  const [memberResults, setMemberResults] = useState<PickableMember[] | null>(null);
-  const [searchingMembers, setSearchingMembers] = useState(false);
   const [selectedMembers, setSelectedMembers] = useState<PickableMember[]>([]);
-
-  useEffect(() => {
-    if (!user) return;
-    const q = memberSearch.trim();
-    if (!q) { setMemberResults(null); return; }
-    setSearchingMembers(true);
-    const handle = setTimeout(async () => {
-      const { data } = await supabase
-        .from('profiles')
-        .select('user_id, name, photo_url')
-        .ilike('name', `${q}%`)
-        .not('name', 'is', null)
-        .neq('user_id', user.id)
-        .limit(20);
-      setMemberResults(data || []);
-      setSearchingMembers(false);
-    }, 300);
-    return () => clearTimeout(handle);
-  }, [memberSearch, user]);
-
-  const addMember = (p: PickableMember) => {
-    if (selectedMembers.some(m => m.user_id === p.user_id)) return;
-    setSelectedMembers(prev => [...prev, p]);
-    setMemberSearch('');
-    setMemberResults(null);
-  };
-
-  const removeMember = (userId: string) => {
-    setSelectedMembers(prev => prev.filter(m => m.user_id !== userId));
-  };
 
   const handleCreate = async () => {
     if (!user) return;
@@ -621,13 +586,14 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
     if (error || !data) { setLoading(false); toast.error(t('createGroupModal.createError')); return; }
 
     if (selectedMembers.length > 0) {
-      await supabase.from('chat_group_members').insert(
-        selectedMembers.map(m => ({ group_id: data.id, user_id: m.user_id }))
-      );
-      const names = selectedMembers.map(m => m.name || t('groupChat.defaultUser')).join(', ');
-      await supabase.from('chat_group_messages').insert({
-        group_id: data.id, sender_id: user.id, content: t('createGroupModal.membersAddedMessage', { names }), is_system: true,
-      });
+      const added = await addGroupMembers(data.id, selectedMembers);
+      if (added.length > 0) {
+        const names = added.map(m => m.name || t('groupChat.defaultUser')).join(', ');
+        await supabase.from('chat_group_messages').insert({
+          group_id: data.id, sender_id: user.id, content: t('createGroupModal.membersAddedMessage', { names }), is_system: true,
+        });
+      }
+      if (added.length < selectedMembers.length) toast.info(t('createGroupModal.someNotAdded'));
     }
 
     setLoading(false);
@@ -673,56 +639,7 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
           style={{ fontFamily: 'Jost, sans-serif' }}
         />
 
-        <div>
-          <label className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-2 block" style={{ fontFamily: 'Jost, sans-serif' }}>
-            {t('createGroupModal.membersLabel')}
-          </label>
-
-          {selectedMembers.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mb-2">
-              {selectedMembers.map(m => (
-                <span key={m.user_id} className="pill bg-ocean-light text-primary flex items-center gap-1.5 pr-1.5">
-                  {m.name || t('groupChat.defaultUser')}
-                  <button onClick={() => removeMember(m.user_id)} className="hover:text-destructive">
-                    <X className="h-3 w-3" />
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-
-          <input
-            value={memberSearch}
-            onChange={e => setMemberSearch(e.target.value)}
-            placeholder={t('createGroupModal.membersSearchPlaceholder')}
-            className="w-full px-4 py-3 rounded-xl border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/20"
-            style={{ fontFamily: 'Jost, sans-serif' }}
-          />
-
-          {memberSearch.trim() && (
-            <div className="mt-1.5 max-h-40 overflow-y-auto rounded-xl border border-border/50 divide-y divide-border/50">
-              {searchingMembers ? (
-                <p className="text-xs text-muted-foreground text-center py-3" style={{ fontFamily: 'Jost, sans-serif' }}>{t('groupChat.loading')}</p>
-              ) : !memberResults || memberResults.length === 0 ? (
-                <p className="text-xs text-muted-foreground text-center py-3" style={{ fontFamily: 'Jost, sans-serif' }}>{t('createGroupModal.noResults')}</p>
-              ) : (
-                memberResults.filter(p => !selectedMembers.some(m => m.user_id === p.user_id)).map(p => (
-                  <button key={p.user_id} onClick={() => addMember(p)} type="button"
-                    className="w-full flex items-center gap-2.5 px-3 py-2 hover:bg-secondary text-left">
-                    <div className="h-7 w-7 rounded-full bg-ocean-light flex items-center justify-center flex-shrink-0 overflow-hidden">
-                      {p.photo_url ? (
-                        <img src={p.photo_url} alt="" className="h-full w-full object-cover" />
-                      ) : (
-                        <span className="text-xs font-semibold text-primary">{avatarFallbackInitial(p.name)}</span>
-                      )}
-                    </div>
-                    <span className="text-sm" style={{ fontFamily: 'Jost, sans-serif' }}>{p.name}</span>
-                  </button>
-                ))
-              )}
-            </div>
-          )}
-        </div>
+        <MemberPicker selected={selectedMembers} onChange={setSelectedMembers} />
 
         <button onClick={handleCreate} disabled={loading || !name.trim()}
           className="btn-ocean w-full py-3.5 flex items-center justify-center gap-2 disabled:opacity-50">
@@ -734,11 +651,13 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
 }
 
 // ─────────────────────────────────────────────────────────────
-// SALON — inchangé
+// SALON — un même thème (#plage…) est un salon distinct dans chaque zone
 // ─────────────────────────────────────────────────────────────
 function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void }) {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, zone, canModerate } = useAuth();
+  // Les messages affichés sont ceux de la zone courante.
+  const isAdmin = canModerate(zone?.id);
   useTimeTick();
   const [messages, setMessages] = useState<SalonMessage[]>([]);
   const [senderNames, setSenderNames] = useState<Record<string, string>>({});
@@ -783,7 +702,8 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
     // actif), quiconque ouvrait la page se retrouvait bloqué sur l'histoire
     // ancienne, sans jamais voir les messages récents. On récupère les 100
     // plus récents (tri descendant), puis on les remet en ordre chronologique.
-    const { data } = await supabase.from('salon_messages').select('*').eq('salon', salonId).order('created_at', { ascending: false }).limit(100);
+    if (!zone) return;
+    const { data } = await supabase.from('salon_messages').select('*').eq('zone_id', zone.id).eq('salon', salonId).order('created_at', { ascending: false }).limit(100);
     if (data) {
       const chronological = data.reverse();
       setMessages(chronological);
@@ -791,14 +711,19 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
       await loadForMessages(chronological.map(m => m.id));
       if (user) markMessagesRead(chronological.filter(m => m.user_id !== user.id).map(m => m.id));
     }
-  }, [salonId, ensureSenderName, loadForMessages, user, markMessagesRead]);
+  }, [salonId, zone, ensureSenderName, loadForMessages, user, markMessagesRead]);
 
   useEffect(() => {
+    if (!zone) return;
     loadMessages();
+    // Le nom du canal inclut la zone : sinon l'indicateur "en train d'écrire"
+    // (broadcast) de #plage à Ré s'afficherait dans #plage d'une autre zone.
+    // Realtime n'accepte qu'un filtre : on filtre la zone côté serveur, le salon ici.
     const channel = supabase
-      .channel(`salon-${salonId}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'salon_messages', filter: `salon=eq.${salonId}` }, (payload) => {
+      .channel(`salon-${zone.id}-${salonId}`)
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'salon_messages', filter: `zone_id=eq.${zone.id}` }, (payload) => {
         const m = payload.new as SalonMessage;
+        if (m.salon !== salonId) return;
         setMessages(prev => [...prev, m]);
         ensureSenderName(m.user_id);
         if (m.user_id !== user?.id) markMessagesRead([m.id]);
@@ -831,7 +756,7 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
       .subscribe();
     channelRef.current = channel;
     return () => { supabase.removeChannel(channel); };
-  }, [salonId, user, loadMessages, ensureSenderName, markMessagesRead, applyLikeInsert, applyLikeDelete, applyReadInsert]);
+  }, [salonId, zone, user, loadMessages, ensureSenderName, markMessagesRead, applyLikeInsert, applyLikeDelete, applyReadInsert]);
 
   // Marque le salon comme lu à l'entrée et à la sortie, pour que le badge
   // de non-lus sur la liste des salons se remette bien à zéro.
@@ -1085,7 +1010,8 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
 // ─────────────────────────────────────────────────────────────
 function ForumView({ onBack }: { onBack: () => void }) {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, zone, canModerate } = useAuth();
+  const isAdmin = canModerate(zone?.id);
   useTimeTick();
   const [posts, setPosts] = useState<ForumPost[]>([]);
   const [authorNames, setAuthorNames] = useState<Record<string, string>>({});
@@ -1118,7 +1044,8 @@ function ForumView({ onBack }: { onBack: () => void }) {
   }, [user]);
 
   const loadPosts = useCallback(async () => {
-    const { data } = await supabase.from('forum_posts').select('*').order('created_at', { ascending: false }).limit(50);
+    if (!zone) return;
+    const { data } = await supabase.from('forum_posts').select('*').eq('zone_id', zone.id).order('created_at', { ascending: false }).limit(50);
     if (!data) return;
     setPosts(data);
 
@@ -1165,7 +1092,7 @@ function ForumView({ onBack }: { onBack: () => void }) {
       (comments || []).forEach(c => { cCounts[c.post_id] = (cCounts[c.post_id] || 0) + 1; });
       setCommentCounts(cCounts);
     }
-  }, [t, user]);
+  }, [t, user, zone]);
 
   useEffect(() => { loadPosts(); }, [loadPosts]);
 
@@ -1431,7 +1358,9 @@ function ForumView({ onBack }: { onBack: () => void }) {
 
 function CommentsPanel({ postId, onCommentAdded }: { postId: string; onCommentAdded: () => void }) {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, zone, canModerate } = useAuth();
+  // Commentaires d'un post du forum de la zone courante.
+  const isAdmin = canModerate(zone?.id);
   useTimeTick();
   const [comments, setComments] = useState<{ id: string; content: string; author_id: string; created_at: string }[]>([]);
   const [names, setNames] = useState<Record<string, string>>({});

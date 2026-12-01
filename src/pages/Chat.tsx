@@ -16,6 +16,8 @@ import { isUuid } from '@/lib/utils';
 import { toast } from 'sonner';
 import { MAX_PHOTO_SIZE_MB, pickAudioMimeType, uploadVoiceMessage, uploadPhoto } from '@/lib/attachments';
 import { useLongPress } from '@/lib/useLongPress';
+import { useMessagingBlocked } from '@/lib/useMessagingBlocked';
+import MinorMessageNotice from '@/components/MinorMessageNotice';
 
 interface Message {
   id: string;
@@ -69,6 +71,7 @@ export default function Chat() {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deletingMessage, setDeletingMessage] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const messagingBlocked = useMessagingBlocked(partnerId, messages.some(m => m.sender_id === partnerId));
 
   const loadPartner = useCallback(async () => {
     if (!partnerId) return;
@@ -494,6 +497,7 @@ export default function Chat() {
             <div ref={bottomRef} />
           </div>
 
+          {messagingBlocked ? <MinorMessageNotice name={partner?.name || t('chat.thisUser')} /> : (
           <form onSubmit={handleSend} className="sticky bottom-0 bg-background border-t border-border/50 px-4 py-3 safe-area-bottom">
             <div className="max-w-lg mx-auto flex gap-2">
               <input ref={photoInputRef} type="file" accept="image/*" className="hidden" onChange={handlePhotoSelect} />
@@ -526,6 +530,7 @@ export default function Chat() {
               )}
             </div>
           </form>
+          )}
         </>
       )}
     </div>

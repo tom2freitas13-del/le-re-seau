@@ -3,12 +3,13 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ShieldCheck, ArrowLeft, Check, X, Ban, ShieldOff, Store, Search, BarChart3, MessagesSquare } from 'lucide-react';
+import { ShieldCheck, ArrowLeft, Check, X, Ban, ShieldOff, Store, Search, BarChart3, MessagesSquare, MapPinned } from 'lucide-react';
 import { toast } from 'sonner';
 import { REPORT_REASONS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import AdminStatsPanel from '@/components/AdminStatsPanel';
 import AdminConversationsPanel from '@/components/AdminConversationsPanel';
+import AdminZonesPanel from '@/components/AdminZonesPanel';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
 interface Report {
@@ -37,7 +38,10 @@ interface ProSearchResult {
  */
 export default function Admin() {
   const { t } = useTranslation();
-  const { user, isAdmin, isOwner, loading: authLoading } = useAuth();
+  const { user, isAdmin, isOwner, isModerator, rolesLoading: authLoading } = useAuth();
+  // Modérateur de zone (non admin) : uniquement les signalements de sa zone
+  // (filtrés par la RLS, migration zone_moderators), sans bannissement ni autres sections.
+  const canAccess = isAdmin || isModerator;
   const navigate = useNavigate();
   const [reports, setReports] = useState<Report[]>([]);
   const [reporterNames, setReporterNames] = useState<Record<string, string>>({});
@@ -49,7 +53,7 @@ export default function Admin() {
   const [reportedContent, setReportedContent] = useState<Record<string, string>>({});
   const [filter, setFilter] = useState<'pending' | 'reviewed' | 'dismissed' | 'all'>('pending');
   const [loading, setLoading] = useState(true);
-  const [section, setSection] = useState<'reports' | 'pro' | 'stats' | 'conversations'>('reports');
+  const [section, setSection] = useState<'reports' | 'pro' | 'stats' | 'zones' | 'conversations'>('reports');
   const [proQuery, setProQuery] = useState('');
   const [proResults, setProResults] = useState<ProSearchResult[]>([]);
   const [proSearching, setProSearching] = useState(false);
@@ -141,9 +145,9 @@ export default function Admin() {
   useEffect(() => {
     if (authLoading) return;
     if (!user) { navigate('/auth'); return; }
-    if (!isAdmin) { navigate('/'); return; }
+    if (!canAccess) { navigate('/'); return; }
     loadReports();
-  }, [user, isAdmin, authLoading, navigate, loadReports]);
+  }, [user, canAccess, authLoading, navigate, loadReports]);
 
   const updateStatus = async (reportId: string, status: 'reviewed' | 'dismissed') => {
     if (!user) return;
@@ -188,7 +192,7 @@ export default function Admin() {
     toast.success(target.is_pro ? t('admin.userRemovedPro') : t('admin.userMadePro'));
   };
 
-  if (authLoading || !isAdmin) return null;
+  if (authLoading || !canAccess) return null;
 
   return (
     <div className="min-h-screen pb-16 bg-background">
@@ -202,13 +206,14 @@ export default function Admin() {
           </div>
           <div>
             <h1 className="font-display text-2xl font-semibold">{t('admin.title')}</h1>
-            <p className="text-xs text-muted-foreground" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.subtitle')}</p>
+            <p className="text-xs text-muted-foreground" style={{ fontFamily: 'Jost, sans-serif' }}>{isAdmin ? t('admin.subtitle') : t('admin.subtitleModerator')}</p>
           </div>
         </div>
       </div>
 
       <div className="max-w-2xl mx-auto px-4 pt-6">
-        {/* Sections */}
+        {/* Sections (admins uniquement ; un modérateur n'a que les signalements) */}
+        {isAdmin && (
         <div className="flex flex-wrap gap-2 mb-6">
           <button onClick={() => setSection('reports')}
             className={cn('flex-1 rounded-full px-4 py-2.5 text-sm font-medium transition-all',
@@ -228,6 +233,12 @@ export default function Admin() {
             style={{ fontFamily: 'Jost, sans-serif' }}>
             <BarChart3 className="h-3.5 w-3.5" /> {t('admin.statsTitle')}
           </button>
+          <button onClick={() => setSection('zones')}
+            className={cn('flex-1 rounded-full px-4 py-2.5 text-sm font-medium transition-all flex items-center justify-center gap-1.5',
+              section === 'zones' ? 'bg-primary text-white shadow-md shadow-primary/20' : 'bg-secondary text-muted-foreground')}
+            style={{ fontFamily: 'Jost, sans-serif' }}>
+            <MapPinned className="h-3.5 w-3.5" /> {t('admin.zones.title')}
+          </button>
           {/* Réservé au propriétaire du site (profiles.is_owner). La RLS
               (migration 072) est la vraie barrière : ce bouton n'est qu'un
               raccourci d'UI. */}
@@ -240,12 +251,15 @@ export default function Admin() {
             </button>
           )}
         </div>
+        )}
 
-        {section === 'stats' && <AdminStatsPanel />}
+        {section === 'stats' && isAdmin && <AdminStatsPanel />}
+
+        {section === 'zones' && isAdmin && <AdminZonesPanel />}
 
         {section === 'conversations' && isOwner && <AdminConversationsPanel />}
 
-        {section === 'pro' && (
+        {section === 'pro' && isAdmin && (
           <div className="space-y-3">
             <div className="relative">
               <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -371,7 +385,7 @@ export default function Admin() {
                         </button>
                       </>
                     )}
-                    {report.target_user_id && (
+                    {report.target_user_id && isAdmin && (
                       <button onClick={() => toggleBan(report.target_user_id!)}
                         className={cn('flex items-center gap-1.5 text-xs font-medium px-3 py-2 rounded-full',
                           isBanned ? 'bg-secondary text-muted-foreground' : 'bg-destructive/10 text-destructive')}>

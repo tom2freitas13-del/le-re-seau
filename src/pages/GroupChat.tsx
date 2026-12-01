@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
-import { ArrowLeft, Send, LogOut, Mic, Square, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Send, LogOut, Mic, Square, UserPlus, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import { MAX_PHOTO_SIZE_MB, pickAudioMimeType, uploadVoiceMessage, uploadPhoto } from '@/lib/attachments';
 import { useMessageLikesAndReads } from '@/lib/useMessageLikesAndReads';
@@ -12,6 +12,8 @@ import MessageLikeReadRow from '@/components/MessageLikeReadRow';
 import { useLongPress } from '@/lib/useLongPress';
 import { ReportButton } from '@/components/ReportModal';
 import ConfirmDialog from '@/components/ConfirmDialog';
+import AddMembersModal from '@/components/AddMembersModal';
+import type { PickableMember } from '@/lib/groupMembers';
 import { formatMessageTime } from '@/lib/constants';
 import { useTimeTick } from '@/lib/useTimeTick';
 
@@ -32,13 +34,15 @@ export default function GroupChat() {
   const { user, isAdmin, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   useTimeTick();
-  const [group, setGroup] = useState<{ name: string; emoji: string | null } | null>(null);
+  const [group, setGroup] = useState<{ name: string; emoji: string | null; created_by: string } | null>(null);
   const [messages, setMessages] = useState<GroupMessage[]>([]);
   const [senderNames, setSenderNames] = useState<Record<string, string>>({});
   const [content, setContent] = useState('');
   const [sending, setSending] = useState(false);
   const [isMember, setIsMember] = useState(false);
-  const [accessDenied, setAccessDenied] = useState(false);
+  // Not in the group: it is entered through its activity, or by invitation.
+  const [denied, setDenied] = useState<'activity' | 'invitation' | null>(null);
+  const [addingMembers, setAddingMembers] = useState(false);
   const [linkedActivityId, setLinkedActivityId] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
   const [isRecording, setIsRecording] = useState(false);
@@ -72,7 +76,7 @@ export default function GroupChat() {
 
   const init = useCallback(async () => {
     if (!user || !groupId) return;
-    const { data: g } = await supabase.from('chat_groups').select('name, emoji').eq('id', groupId).single();
+    const { data: g } = await supabase.from('chat_groups').select('name, emoji, created_by').eq('id', groupId).maybeSingle();
     if (g) setGroup(g);
 
     const { data: linkedActivity } = await supabase.from('activities').select('id').eq('group_id', groupId).maybeSingle();
@@ -80,14 +84,8 @@ export default function GroupChat() {
 
     const { data: membership } = await supabase.from('chat_group_members').select('id').eq('group_id', groupId).eq('user_id', user.id).maybeSingle();
     if (!membership) {
-      // Un groupe lié à une activité n'est accessible qu'en rejoignant
-      // l'activité — pas d'auto-join comme pour un groupe créé à la main.
-      if (linkedActivity) {
-        setAccessDenied(true);
-        return;
-      }
-      // Groupe classique -> on le rejoint automatiquement en arrivant via un lien
-      await supabase.from('chat_group_members').insert({ group_id: groupId, user_id: user.id });
+      setDenied(linkedActivity ? 'activity' : 'invitation');
+      return;
     }
     setIsMember(true);
 
@@ -148,13 +146,13 @@ export default function GroupChat() {
   // Marque le groupe comme lu à l'entrée et à la sortie, pour que le badge
   // de non-lus se remette bien à zéro.
   useEffect(() => {
-    if (!user || !groupId) return;
+    if (!user || !groupId || !isMember) return;
     const markAsRead = () => {
       supabase.from('group_reads').upsert({ user_id: user.id, group_id: groupId, last_read_at: new Date().toISOString() }, { onConflict: 'user_id,group_id' }).then();
     };
     markAsRead();
     return markAsRead;
-  }, [user, groupId]);
+  }, [user, groupId, isMember]);
 
   useEffect(() => { bottomRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [messages]);
 
@@ -257,6 +255,16 @@ export default function GroupChat() {
     setUploadingPhoto(false);
   };
 
+  const canAddMembers = !!user && group?.created_by === user.id && !linkedActivityId;
+
+  const handleMembersAdded = async (added: PickableMember[]) => {
+    if (!user || !groupId) return;
+    const names = added.map(m => m.name || t('groupChat.defaultUser')).join(', ');
+    await supabase.from('chat_group_messages').insert({
+      group_id: groupId, sender_id: user.id, content: t('groupChat.membersAdded', { names }), is_system: true,
+    });
+  };
+
   const handleLeave = async () => {
     if (!user || !groupId) return;
     if (linkedActivityId) {
@@ -276,15 +284,17 @@ export default function GroupChat() {
 
   if (authLoading) return null;
 
-  if (accessDenied) {
+  if (denied) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center px-6 text-center bg-background">
         <p className="text-4xl mb-3">🔒</p>
-        <h1 className="font-display text-xl font-semibold mb-2">{t('groupChat.accessRestrictedTitle')}</h1>
+        <h1 className="font-display text-xl font-semibold mb-2">{t(denied === 'activity' ? 'groupChat.accessRestrictedTitle' : 'groupChat.invitationTitle')}</h1>
         <p className="text-sm text-muted-foreground max-w-xs mb-6" style={{ fontFamily: 'Jost, sans-serif' }}>
-          {t('groupChat.accessRestrictedMessage')}
+          {t(denied === 'activity' ? 'groupChat.accessRestrictedMessage' : 'groupChat.invitationMessage')}
         </p>
-        <button onClick={() => navigate('/activities')} className="btn-ocean">{t('groupChat.viewActivities')}</button>
+        {denied === 'activity'
+          ? <button onClick={() => navigate('/activities')} className="btn-ocean">{t('groupChat.viewActivities')}</button>
+          : <button onClick={() => navigate('/discussions')} className="btn-ocean">{t('groupChat.backToDiscussions')}</button>}
       </div>
     );
   }
@@ -302,9 +312,18 @@ export default function GroupChat() {
             </div>
             <h1 className="font-display text-lg font-semibold">{group?.name || t('groupChat.group')}</h1>
           </div>
-          <button onClick={handleLeave} title={t('groupChat.leaveGroup')} className="text-muted-foreground hover:text-destructive transition-colors">
-            <LogOut className="h-4 w-4" />
-          </button>
+          <div className="flex items-center">
+            {canAddMembers && (
+              <button onClick={() => setAddingMembers(true)} title={t('groupChat.addMembers')} aria-label={t('groupChat.addMembers')}
+                className="min-h-10 min-w-10 flex items-center justify-center text-muted-foreground hover:text-primary transition-colors">
+                <UserPlus className="h-5 w-5" aria-hidden="true" />
+              </button>
+            )}
+            <button onClick={handleLeave} title={t('groupChat.leaveGroup')} aria-label={t('groupChat.leaveGroup')}
+              className="min-h-10 min-w-10 flex items-center justify-center text-muted-foreground hover:text-destructive transition-colors">
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
 
@@ -436,6 +455,9 @@ export default function GroupChat() {
           onCancel={() => setConfirmDeleteId(null)}
           onConfirm={() => handleDeleteMessage(confirmDeleteId)}
         />
+      )}
+      {addingMembers && groupId && (
+        <AddMembersModal groupId={groupId} onClose={() => setAddingMembers(false)} onAdded={handleMembersAdded} />
       )}
     </div>
   );

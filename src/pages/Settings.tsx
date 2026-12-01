@@ -24,7 +24,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 // La page /profile ne garde que ce qui aide à compléter son profil.
 export default function Settings() {
   const { t, i18n } = useTranslation();
-  const { user, signOut, isAdmin } = useAuth();
+  const { user, signOut, isAdmin, isModerator } = useAuth();
   const navigate = useNavigate();
   const pendingReports = usePendingReportsCount();
   const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>('default');
@@ -248,7 +248,7 @@ export default function Settings() {
 
         {/* Liens & session */}
         <div className="card-premium p-5 space-y-1">
-          {isAdmin && (
+          {(isAdmin || isModerator) && (
             <Link to="/admin"
               className="flex items-center justify-between rounded-xl px-3 py-3 text-sm text-destructive hover:bg-destructive/5 transition-colors"
               style={{ fontFamily: 'Jost, sans-serif' }}>

@@ -402,6 +402,46 @@ select
 
 grant select on public.site_stats to authenticated, anon;
 
+-- ----------------------------------------------------------------------------
+-- 10. RÉCONCILIATION AVEC LA PROD (ajouté a posteriori)
+-- ----------------------------------------------------------------------------
+-- Ces objets existent en production depuis le début mais n'avaient jamais
+-- été écrits dans une migration (créés à la main dans le dashboard). Les
+-- migrations suivantes s'en servent (009 : is_admin, 043 : blocked_users,
+-- MapView : activities.latitude/longitude), donc une base neuve ne pouvait
+-- pas être reconstruite. Tout est idempotent : sans effet sur la prod.
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+alter table public.profiles add column if not exists is_banned boolean not null default false;
+
+alter table public.activities add column if not exists latitude double precision;
+alter table public.activities add column if not exists longitude double precision;
+
+create table if not exists public.blocked_users (
+  id uuid primary key default gen_random_uuid(),
+  blocker_id uuid not null references auth.users(id) on delete cascade,
+  blocked_id uuid not null references auth.users(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  unique (blocker_id, blocked_id),
+  check (blocker_id <> blocked_id)
+);
+
+alter table public.blocked_users enable row level security;
+
+drop policy if exists "On voit ses propres blocages" on public.blocked_users;
+create policy "On voit ses propres blocages"
+  on public.blocked_users for select to authenticated
+  using (auth.uid() = blocker_id);
+
+drop policy if exists "On bloque en son propre nom" on public.blocked_users;
+create policy "On bloque en son propre nom"
+  on public.blocked_users for insert to authenticated
+  with check (auth.uid() = blocker_id);
+
+drop policy if exists "On débloque en son propre nom" on public.blocked_users;
+create policy "On débloque en son propre nom"
+  on public.blocked_users for delete to authenticated
+  using (auth.uid() = blocker_id);
+
 -- ============================================================================
 -- FIN DU SCRIPT
 -- ============================================================================

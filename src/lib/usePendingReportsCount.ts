@@ -9,11 +9,13 @@ import { useAuth } from '@/lib/auth-context';
  * et celui dans la page Settings elle-même risquent de diverger.
  */
 export function usePendingReportsCount() {
-  const { isAdmin } = useAuth();
+  const { isAdmin, isModerator } = useAuth();
+  // Un modérateur ne compte que les signalements de sa zone (filtrés par la RLS).
+  const canSee = isAdmin || isModerator;
   const [count, setCount] = useState(0);
 
   useEffect(() => {
-    if (!isAdmin) { setCount(0); return; }
+    if (!canSee) { setCount(0); return; }
 
     const load = async () => {
       const { count } = await supabase.from('reports').select('*', { count: 'exact', head: true }).eq('status', 'pending');
@@ -26,7 +28,7 @@ export function usePendingReportsCount() {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'reports' }, load)
       .subscribe();
     return () => { supabase.removeChannel(channel); };
-  }, [isAdmin]);
+  }, [canSee]);
 
   return count;
 }

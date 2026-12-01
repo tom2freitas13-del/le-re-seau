@@ -33,6 +33,7 @@ interface Activity {
   max_participants: number | null;
   photo_url: string | null;
   group_id: string | null;
+  zone_id: string;
 }
 
 interface PoiHighlight {
@@ -86,7 +87,7 @@ const CATEGORY_STYLE: Record<string, { bg: string; emoji: string; defaultPhoto: 
 
 export default function Activities() {
   const { t, i18n } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, zone, canModerate } = useAuth();
   const { isBlocked } = useBlockedUsers();
   const navigate = useNavigate();
   const { id: sharedActivityId } = useParams<{ id?: string }>();
@@ -128,8 +129,9 @@ export default function Activities() {
   );
 
   const loadActivities = useCallback(async () => {
+    if (!zone) return;
     setLoading(true);
-    const { data } = await supabase.from('activities').select('*').order('activity_date', { ascending: true });
+    const { data } = await supabase.from('activities').select('*').eq('zone_id', zone.id).order('activity_date', { ascending: true });
     if (data) {
       setActivities(data);
 
@@ -164,7 +166,7 @@ export default function Activities() {
       }
     }
     setLoading(false);
-  }, [user]);
+  }, [user, zone]);
 
   // BUG FIX : le "18+"/"16+" affiché sur une activité (min_age) n'était
   // qu'une étiquette décorative, jamais vérifiée — n'importe qui pouvait
@@ -184,16 +186,18 @@ export default function Activities() {
     loadActivities();
   }, [user, navigate, loadActivities, sharedActivityId]);
 
-  // Incontournables de l'île — donnée publique, indépendante des activités
-  // créées par les membres, chargée une seule fois.
+  // Incontournables de la zone — donnée publique, indépendante des activités
+  // créées par les membres.
   useEffect(() => {
+    if (!zone) return;
     supabase.from('points_of_interest').select('id, name, category, description, description_en, address, image_url, created_at')
+      .eq('zone_id', zone.id)
       .then(({ data }) => {
         setPois(data || []);
         const lastSeen = localStorage.getItem(HIGHLIGHTS_SEEN_KEY);
         setNewPoiCount(lastSeen ? (data || []).filter(p => p.created_at > lastSeen).length : (data || []).length);
       });
-  }, []);
+  }, [zone]);
 
   // Marque l'onglet comme vu : le badge "X nouveaux" ne réapparaît que si
   // d'autres points d'intérêt sont ajoutés après cette visite.
@@ -477,7 +481,7 @@ export default function Activities() {
             {visibleActivities.map(activity => {
               const cat = ACTIVITY_CATEGORIES.find(c => c.value === activity.category);
               const isMine = activity.author_id === user?.id;
-              const canDelete = isMine || isAdmin;
+              const canDelete = isMine || canModerate(activity.zone_id);
               const joined = myParticipations.has(activity.id);
               const style = CATEGORY_STYLE[activity.category || 'autre'];
               return (

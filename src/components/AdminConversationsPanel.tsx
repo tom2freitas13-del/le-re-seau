@@ -1,50 +1,22 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { ArrowLeft, Search, Trash2, Ban, ShieldOff, MessageCircle, Users, Hash, ShieldAlert } from 'lucide-react';
-import { SALONS, avatarFallbackInitial, formatMessageTime } from '@/lib/constants';
+import { ArrowLeft, Flag, Trash2, Ban, ShieldOff, MessageCircle, Users, Hash, ShieldAlert } from 'lucide-react';
+import type { Database } from '@/integrations/supabase/types';
+import { SALONS, formatMessageTime } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import ConfirmDialog from '@/components/ConfirmDialog';
 
 /**
- * Panneau « Conversations » de l'espace de modération — RÉSERVÉ AU PROPRIÉTAIRE
- * (auth.isOwner, adossé à profiles.is_owner et à la RPC is_site_owner côté
- * base). Permet de consulter en LECTURE SEULE n'importe quelle conversation
- * (messages privés 1:1, groupes, salons) pour vérifier un comportement
- * signalé avant de bannir. Chaque ouverture de conversation est journalisée
- * en base via log_moderation_access() (traçabilité RGPD).
- *
- * La vraie barrière de sécurité reste la RLS (migration 072) : sans
- * is_owner = true, les requêtes ci-dessous ne renvoient rien.
+ * Owner-only "Conversations" section of the moderation space, read-only.
+ * Private and group conversations can only be opened while a report about them
+ * is pending; opening is logged and the access closes once the report is
+ * handled. Enforced by the database (migration report_scoped_conversation_access), not by this screen.
  */
 
-type Tab = 'private' | 'groups' | 'salons';
-
-interface RawMessage {
-  id: string;
-  sender_id: string;
-  receiver_id: string;
-  content: string;
-  attachment_url: string | null;
-  attachment_type: 'audio' | 'image' | null;
-  created_at: string;
-}
-
-interface PrivatePair {
-  key: string;
-  a: string;
-  b: string;
-  last: string;
-  lastAt: string;
-  count: number;
-}
-
-interface GroupRow {
-  id: string;
-  name: string;
-  emoji: string | null;
-}
+type Tab = 'reported' | 'salons';
+type Reported = Database['public']['Functions']['owner_reported_conversations']['Returns'][number];
 
 interface ProfileLite {
   user_id: string;
@@ -58,17 +30,12 @@ type ActiveThread =
   | { kind: 'group'; id: string; name: string }
   | { kind: 'salon'; id: string };
 
-// Vue « activité récente » plutôt que tout l'historique : on remonte les N
-// derniers messages privés pour reconstituer la liste des conversations.
-const RECENT_MESSAGES_LIMIT = 3000;
-
 export default function AdminConversationsPanel() {
   const { t } = useTranslation();
-  const [tab, setTab] = useState<Tab>('private');
-  const [search, setSearch] = useState('');
+  const [tab, setTab] = useState<Tab>('reported');
   const [loading, setLoading] = useState(true);
-  const [pairs, setPairs] = useState<PrivatePair[]>([]);
-  const [groups, setGroups] = useState<GroupRow[]>([]);
+  const [loadError, setLoadError] = useState(false);
+  const [reported, setReported] = useState<Reported[]>([]);
   const [names, setNames] = useState<Record<string, ProfileLite>>({});
   const [active, setActive] = useState<ActiveThread | null>(null);
 
@@ -91,57 +58,38 @@ export default function AdminConversationsPanel() {
     });
   }, []);
 
-  const load = useCallback(async () => {
+  // Also reloaded when a conversation is closed: the report may have been
+  // handled in the meantime.
+  useEffect(() => {
+    if (active) return;
+    let cancelled = false;
     setLoading(true);
-    const [{ data: msgs }, { data: grp }] = await Promise.all([
-      supabase
-        .from('messages')
-        .select('id, sender_id, receiver_id, content, attachment_url, attachment_type, created_at')
-        .order('created_at', { ascending: false })
-        .limit(RECENT_MESSAGES_LIMIT),
-      supabase.from('chat_groups').select('id, name, emoji').order('created_at', { ascending: false }),
-    ]);
-
-    const byPair = new Map<string, PrivatePair>();
-    const ids = new Set<string>();
-    (msgs as RawMessage[] | null || []).forEach(m => {
-      ids.add(m.sender_id);
-      ids.add(m.receiver_id);
-      const [a, b] = [m.sender_id, m.receiver_id].sort();
-      const key = `${a}__${b}`;
-      const existing = byPair.get(key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        // messages triés du plus récent au plus ancien -> le 1er vu est le dernier
-        byPair.set(key, {
-          key, a, b, count: 1,
-          last: m.attachment_type ? `[${m.attachment_type}]` : m.content,
-          lastAt: m.created_at,
-        });
-      }
+    supabase.rpc('owner_reported_conversations').then(({ data, error }) => {
+      if (cancelled) return;
+      setLoadError(!!error);
+      setReported(data ?? []);
+      setLoading(false);
     });
+    return () => { cancelled = true; };
+  }, [active]);
 
-    setPairs(Array.from(byPair.values()).sort((x, y) => y.lastAt.localeCompare(x.lastAt)));
-    setGroups((grp as GroupRow[] | null) || []);
-    await mergeNames(Array.from(ids));
-    setLoading(false);
-  }, [mergeNames]);
+  const displayName = (name: string | null) => name || t('admin.defaultUser');
 
-  useEffect(() => { load(); }, [load]);
-
-  const filteredPairs = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return pairs;
-    return pairs.filter(p =>
-      nameOf(p.a).toLowerCase().includes(q) || nameOf(p.b).toLowerCase().includes(q));
-  }, [pairs, search, nameOf]);
-
-  const filteredGroups = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) return groups;
-    return groups.filter(g => g.name.toLowerCase().includes(q));
-  }, [groups, search]);
+  const open = (r: Reported) => {
+    if (r.scope === 'group_conversation') {
+      if (r.group_id) setActive({ kind: 'group', id: r.group_id, name: r.group_name ?? '' });
+      return;
+    }
+    if (!r.reported_id) return;
+    // Names already known from the list: shown right away.
+    const known = [[r.reporter_id, r.reporter_name], [r.reported_id, r.reported_name]] as const;
+    setNames(prev => ({
+      ...Object.fromEntries(known.map(([id, name]) => [id, { user_id: id, name, photo_url: null, is_banned: false }])),
+      ...prev,
+    }));
+    mergeNames([r.reporter_id, r.reported_id]);
+    setActive({ kind: 'private', a: r.reporter_id, b: r.reported_id });
+  };
 
   const toggleBan = async (uid: string) => {
     const current = names[uid]?.is_banned ?? false;
@@ -175,8 +123,7 @@ export default function AdminConversationsPanel() {
 
       <div className="flex gap-2">
         {([
-          { id: 'private', labelKey: 'admin.convTabPrivate', Icon: MessageCircle },
-          { id: 'groups', labelKey: 'admin.convTabGroups', Icon: Users },
+          { id: 'reported', labelKey: 'admin.convTabReported', Icon: Flag },
           { id: 'salons', labelKey: 'admin.convTabSalons', Icon: Hash },
         ] as const).map(({ id, labelKey, Icon }) => (
           <button key={id} onClick={() => setTab(id)}
@@ -188,52 +135,32 @@ export default function AdminConversationsPanel() {
         ))}
       </div>
 
-      {tab !== 'salons' && (
-        <div className="relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <input value={search} onChange={e => setSearch(e.target.value)}
-            placeholder={t('admin.convSearchPlaceholder')}
-            className="w-full pl-10 pr-4 py-3 rounded-xl border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/20"
-            style={{ fontFamily: 'Jost, sans-serif' }} />
-        </div>
-      )}
-
-      {loading ? (
-        <div className="space-y-3">{[1, 2, 3].map(i => <div key={i} className="h-16 rounded-2xl bg-muted animate-pulse" />)}</div>
-      ) : tab === 'private' ? (
-        filteredPairs.length === 0 ? (
+      {tab === 'reported' ? (
+        loading ? (
+          <div className="space-y-3">{[1, 2].map(i => <div key={i} className="h-16 rounded-2xl bg-muted animate-pulse" />)}</div>
+        ) : loadError ? (
+          <p role="alert" className="text-center text-sm text-destructive py-10" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.convLoadError')}</p>
+        ) : reported.length === 0 ? (
           <p className="text-center text-sm text-muted-foreground py-10" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.convNoResults')}</p>
         ) : (
           <div className="space-y-2">
-            {filteredPairs.map(p => (
-              <button key={p.key} onClick={() => setActive({ kind: 'private', a: p.a, b: p.b })}
+            {reported.map(r => (
+              <button key={r.report_id} onClick={() => open(r)}
                 className="card-premium p-4 w-full text-left flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-ocean-light flex items-center justify-center flex-shrink-0 text-primary/60 font-display">
-                  {avatarFallbackInitial(nameOf(p.a))}
+                <div className="h-10 w-10 rounded-full bg-ocean-light flex items-center justify-center flex-shrink-0 text-primary/60">
+                  {r.scope === 'group_conversation' ? <Users className="h-4 w-4" aria-hidden="true" /> : <MessageCircle className="h-4 w-4" aria-hidden="true" />}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-medium truncate" style={{ fontFamily: 'Jost, sans-serif' }}>
-                    {nameOf(p.a)} <span className="text-muted-foreground">↔</span> {nameOf(p.b)}
+                <div className="flex-1 min-w-0" style={{ fontFamily: 'Jost, sans-serif' }}>
+                  <h3 className="text-sm font-medium truncate">
+                    {r.scope === 'group_conversation'
+                      ? r.group_name
+                      : <>{displayName(r.reporter_name)} <span className="text-muted-foreground">↔</span> {displayName(r.reported_name)}</>}
                   </h3>
-                  <p className="text-xs text-muted-foreground truncate" style={{ fontFamily: 'Jost, sans-serif' }}>{p.last}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {t(`reportReasons.${r.reason}`)} · {t('admin.reportedBy')} {displayName(r.reporter_name)} · {formatMessageTime(r.reported_at, t)}
+                  </p>
+                  {r.details && <p className="text-xs text-muted-foreground mt-0.5 break-words">« {r.details} »</p>}
                 </div>
-                <span className="text-[10px] text-muted-foreground flex-shrink-0" style={{ fontFamily: 'Jost, sans-serif' }}>
-                  {t('admin.convMsgCount', { count: p.count })}
-                </span>
-              </button>
-            ))}
-          </div>
-        )
-      ) : tab === 'groups' ? (
-        filteredGroups.length === 0 ? (
-          <p className="text-center text-sm text-muted-foreground py-10" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.convNoResults')}</p>
-        ) : (
-          <div className="space-y-2">
-            {filteredGroups.map(g => (
-              <button key={g.id} onClick={() => setActive({ kind: 'group', id: g.id, name: g.name })}
-                className="card-premium p-4 w-full text-left flex items-center gap-3">
-                <div className="h-10 w-10 rounded-full bg-pine-light flex items-center justify-center flex-shrink-0 text-lg">{g.emoji || '💬'}</div>
-                <h3 className="flex-1 text-sm font-medium truncate" style={{ fontFamily: 'Jost, sans-serif' }}>{g.name}</h3>
               </button>
             ))}
           </div>
@@ -281,6 +208,7 @@ function ThreadViewer({
   const [loading, setLoading] = useState(true);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [accessError, setAccessError] = useState(false);
 
   const participants: string[] = thread.kind === 'private' ? [thread.a, thread.b] : [];
 
@@ -292,7 +220,18 @@ function ThreadViewer({
 
   const load = useCallback(async () => {
     setLoading(true);
+    setAccessError(false);
     let rows: ViewerMessage[] = [];
+
+    // Logged before reading anything: no log entry, no content shown.
+    const { error: logError } = await supabase.rpc('log_moderation_access', {
+      p_scope: thread.kind === 'private' ? 'private_conversation' : thread.kind === 'group' ? 'group_conversation' : 'salon',
+      p_subject_a: thread.kind === 'private' ? thread.a : null,
+      p_subject_b: thread.kind === 'private' ? thread.b : null,
+      p_group_id: thread.kind === 'group' ? thread.id : null,
+      p_salon: thread.kind === 'salon' ? thread.id : null,
+    });
+    if (logError) { setAccessError(true); setLoading(false); return; }
 
     if (thread.kind === 'private') {
       const { data } = await supabase
@@ -320,15 +259,6 @@ function ThreadViewer({
     setMessages(rows);
     await onNeedNames(rows.map(r => r.author));
     setLoading(false);
-
-    // Journalise la consultation (traçabilité RGPD) — best-effort.
-    supabase.rpc('log_moderation_access', {
-      p_scope: thread.kind === 'private' ? 'private_conversation' : thread.kind === 'group' ? 'group_conversation' : 'salon',
-      p_subject_a: thread.kind === 'private' ? thread.a : null,
-      p_subject_b: thread.kind === 'private' ? thread.b : null,
-      p_group_id: thread.kind === 'group' ? thread.id : null,
-      p_salon: thread.kind === 'salon' ? thread.id : null,
-    }).then(({ error }) => { if (error) console.warn('log_moderation_access', error.message); });
   }, [thread, onNeedNames]);
 
   useEffect(() => { load(); }, [load]);
@@ -353,7 +283,7 @@ function ThreadViewer({
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-3">
-        <button onClick={onBack} className="text-muted-foreground hover:text-foreground transition-colors">
+        <button onClick={onBack} aria-label={t('admin.convBack')} className="min-h-10 min-w-10 flex items-center justify-center -ml-2 text-muted-foreground hover:text-foreground transition-colors">
           <ArrowLeft className="h-5 w-5" />
         </button>
         <h3 className="font-display text-lg font-semibold truncate flex-1">{title}</h3>
@@ -374,6 +304,8 @@ function ThreadViewer({
 
       {loading ? (
         <div className="space-y-3">{[1, 2, 3, 4].map(i => <div key={i} className="h-12 rounded-xl bg-muted animate-pulse" />)}</div>
+      ) : accessError ? (
+        <p role="alert" className="text-center text-sm text-destructive py-10" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.convAccessError')}</p>
       ) : messages.length === 0 ? (
         <p className="text-center text-sm text-muted-foreground py-10" style={{ fontFamily: 'Jost, sans-serif' }}>{t('admin.convEmpty')}</p>
       ) : (

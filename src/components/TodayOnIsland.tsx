@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Calendar, Gift, Users2, MapPin } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { usePresence } from '@/lib/presence-context';
+import { useAuth } from '@/lib/auth-context';
 import { ACTIVITY_CATEGORIES } from '@/lib/constants';
 
 interface TodayActivity {
@@ -26,10 +27,6 @@ interface Weather {
   emoji: string;
 }
 
-// Île de Ré (centre approximatif, Saint-Martin-de-Ré) — précis au village
-// près n'a pas d'intérêt ici, c'est une météo "à l'échelle de l'île".
-const ILE_DE_RE_LAT = 46.2036;
-const ILE_DE_RE_LON = -1.3623;
 
 // Codes météo WMO (norme utilisée par Open-Meteo) — juste de quoi choisir un
 // emoji parlant, pas besoin de tous les codes possibles.
@@ -53,12 +50,15 @@ export default function TodayOnIsland() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { onlineCount } = usePresence();
+  const { zone } = useAuth();
   const [weather, setWeather] = useState<Weather | null>(null);
   const [activities, setActivities] = useState<TodayActivity[]>([]);
   const [goodDeals, setGoodDeals] = useState<GoodDeal[]>([]);
 
   useEffect(() => {
-    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${ILE_DE_RE_LAT}&longitude=${ILE_DE_RE_LON}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis`)
+    if (!zone) return;
+    // Météo au centre de la zone de l'utilisateur.
+    fetch(`https://api.open-meteo.com/v1/forecast?latitude=${zone.latitude}&longitude=${zone.longitude}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min&timezone=Europe%2FParis`)
       .then(res => res.json())
       .then(json => {
         if (json?.current && json?.daily) {
@@ -72,15 +72,18 @@ export default function TodayOnIsland() {
       })
       .catch(() => { /* météo indisponible : la carte s'affiche simplement sans, pas bloquant */ });
 
-    const today = new Date().toISOString().slice(0, 10);
+    // Date du jour en heure LOCALE : toISOString() donne la date UTC, donc
+    // "hier" entre minuit et 1-2h du matin en France.
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
     supabase.from('activities').select('id, title, category, location, activity_time')
-      .eq('activity_date', today).order('activity_time', { ascending: true }).limit(5)
+      .eq('zone_id', zone.id).eq('activity_date', today).order('activity_time', { ascending: true }).limit(5)
       .then(({ data }) => setActivities(data || []));
 
-    supabase.from('forum_posts').select('id, content').eq('tag', 'bon_plan')
+    supabase.from('forum_posts').select('id, content').eq('zone_id', zone.id).eq('tag', 'bon_plan')
       .order('created_at', { ascending: false }).limit(3)
       .then(({ data }) => setGoodDeals(data || []));
-  }, []);
+  }, [zone]);
 
   return (
     <div className="card-premium p-5 space-y-4">

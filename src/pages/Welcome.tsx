@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { usePresence } from '@/lib/presence-context';
+import { localDateKey } from '@/lib/dates';
+import CommuneStep from '@/components/CommuneStep';
 import { Waves, UserRound, CalendarHeart, Map, ArrowRight, Sparkles } from 'lucide-react';
 
 // Premier écran vu juste après l'inscription : preuve de vie immédiate
@@ -21,7 +23,7 @@ interface WelcomeStats {
 export default function Welcome() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { user, loading } = useAuth();
+  const { user, loading, zone } = useAuth();
   const { onlineCount } = usePresence();
   const [stats, setStats] = useState<WelcomeStats | null>(null);
   const [upcomingCount, setUpcomingCount] = useState<number | null>(null);
@@ -33,11 +35,13 @@ export default function Welcome() {
   useEffect(() => {
     supabase.from('site_stats').select('total_members, total_activities, total_discussions').single()
       .then(({ data }) => { if (data) setStats(data as WelcomeStats); });
+    if (!zone) return;
     supabase.from('activities')
       .select('id', { count: 'exact', head: true })
-      .gte('activity_date', new Date().toISOString().slice(0, 10))
+      .eq('zone_id', zone.id)
+      .gte('activity_date', localDateKey())
       .then(({ count }) => setUpcomingCount(count ?? 0));
-  }, []);
+  }, [zone]);
 
   const steps = [
     { icon: UserRound, bg: 'bg-ocean-light', color: 'text-primary', titleKey: 'welcome.step1Title', descKey: 'welcome.step1Desc' },
@@ -64,7 +68,7 @@ export default function Welcome() {
           </div>
           {/* Le nom de la marque ne doit jamais être coupé en fin de ligne */}
           <h1 className="font-display mb-3 text-4xl font-bold text-white" style={{ letterSpacing: '-0.02em' }}>
-            {t('welcome.title')} <span className="whitespace-nowrap">Le Ré-seau 🏝️</span>
+            {t('welcome.title')} <span className="whitespace-nowrap">Le Ré-seau 👋</span>
           </h1>
           <p className="mx-auto max-w-sm text-base font-light text-white/85" style={{ fontFamily: 'Jost, sans-serif' }}>
             {t('welcome.subtitle')}
@@ -109,6 +113,10 @@ export default function Welcome() {
             )}
           </div>
         </div>
+      </div>
+
+      <div className="mx-auto max-w-lg px-4 pt-8">
+        <CommuneStep />
       </div>
 
       {/* ── Comment ça marche, en 3 étapes ── */}

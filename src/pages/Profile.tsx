@@ -11,10 +11,16 @@ import AvailableNowToggle from '@/components/AvailableNowToggle';
 import { CommunityLevelProgress } from '@/components/CommunityLevelBadge';
 import { GamificationInfoLink } from '@/components/GamificationInfoModal';
 import { cn } from '@/lib/utils';
-import { STATUS_OPTIONS, AVAILABILITY_OPTIONS, INTEREST_OPTIONS, MIN_AGE, MAX_AGE, ILE_DE_RE_CITIES } from '@/lib/constants';
+import { STATUS_OPTIONS, AVAILABILITY_OPTIONS, MIN_AGE, MAX_AGE } from '@/lib/constants';
+import { interestsFor, isAgeLockError, isMinor } from '@/lib/minors';
+import CommunePicker from '@/components/CommunePicker';
+import type { Commune } from '@/lib/communes';
+import { communeFromProfile, communeToProfileColumns } from '@/lib/profileLocation';
 import { usePendingReportsCount } from '@/lib/usePendingReportsCount';
 
 const BIO_MAX = 300;
+// Rayons proposés (bornés côté base entre 5 et 100 km).
+const RADIUS_OPTIONS = [10, 25, 50, 100] as const;
 const MAX_PHOTO_SIZE_MB = 5;
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
@@ -26,7 +32,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 // suppression de compte…) vit dans /settings, via l'icône ⚙️ du header.
 export default function Profile() {
   const { t } = useTranslation();
-  const { user } = useAuth();
+  const { user, refreshZone } = useAuth();
   const navigate = useNavigate();
   const pendingReports = usePendingReportsCount();
   const [loading, setLoading] = useState(false);
@@ -37,7 +43,8 @@ export default function Profile() {
   const [bio, setBio] = useState('');
   const [status, setStatus] = useState('');
   const [availability, setAvailability] = useState('');
-  const [city, setCity] = useState('');
+  const [commune, setCommune] = useState<Commune | null>(null);
+  const [radiusKm, setRadiusKm] = useState(25);
   const [interests, setInterests] = useState<string[]>([]);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [instagram, setInstagram] = useState('');
@@ -53,7 +60,8 @@ export default function Profile() {
       setBio(data.bio || '');
       setStatus(data.status || '');
       setAvailability(data.availability || '');
-      setCity(data.city || '');
+      setCommune(communeFromProfile(data));
+      setRadiusKm(data.search_radius_km ?? 25);
       setInterests(data.interests || []);
       setPhotoUrl(data.photo_url);
       setInstagram(data.instagram || '');
@@ -131,19 +139,26 @@ export default function Profile() {
       photo_url: photoUrl,
       status: (status || null) as 'resident' | 'frequent' | 'vacation' | null,
       availability: (availability || null) as 'weekend' | 'week' | 'summer' | 'year' | null,
-      city: city || null,
+      ...communeToProfileColumns(commune),
+      search_radius_km: radiusKm,
       interests,
       instagram: instagram.trim() || null,
       linkedin: linkedin.trim() || null,
     }).eq('user_id', user.id);
     if (error) {
       console.error('Profile save error:', error);
-      toast.error(error.message || t('profile.saveError'));
+      toast.error(isAgeLockError(error) ? t('profile.ageLocked') : error.message || t('profile.saveError'));
     } else {
       toast.success(t('profile.saveSuccess'));
+      refreshZone();
+      // The database may have removed what a minor's profile cannot show.
+      loadProfile();
     }
     setLoading(false);
   };
+
+  const declaredAge = age ? parseInt(age, 10) : null;
+  const minor = isMinor(declaredAge);
 
   // Un profil incomplet se matche moins bien (computeMatchScore retourne 0
   // sans centres d'intérêt) et donne une moins bonne première impression sur
@@ -155,8 +170,8 @@ export default function Profile() {
     { key: 'interests', done: interests.length > 0, label: t('profile.completionInterests') },
     { key: 'status', done: status.length > 0, label: t('profile.completionStatus') },
     { key: 'availability', done: availability.length > 0, label: t('profile.completionAvailability') },
-    { key: 'city', done: city.length > 0, label: t('profile.completionCity') },
-  ], [name, photoUrl, bio, interests, status, availability, city, t]);
+    { key: 'city', done: commune !== null, label: t('profile.completionCity') },
+  ], [name, photoUrl, bio, interests, status, availability, commune, t]);
   const completionPercent = Math.round((profileSteps.filter(s => s.done).length / profileSteps.length) * 100);
 
   return (
@@ -283,6 +298,10 @@ export default function Profile() {
         {/* Réseaux sociaux */}
         <div className="card-premium p-5 space-y-3">
           <SectionTitle>{t('profile.socialNetworks')}</SectionTitle>
+          {minor ? (
+            <p className="text-sm text-foreground/80 leading-relaxed" style={{ fontFamily: 'Jost, sans-serif' }}>{t('profile.socialMinors')}</p>
+          ) : (
+          <>
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center flex-shrink-0">
               <Instagram className="h-4 w-4 text-white" />
@@ -311,6 +330,8 @@ export default function Profile() {
               style={{ fontFamily: 'Jost, sans-serif' }}
             />
           </div>
+          </>
+          )}
         </div>
 
         {/* Statut */}
@@ -364,20 +385,29 @@ export default function Profile() {
           <p className="text-xs text-muted-foreground mb-3" style={{ fontFamily: 'Jost, sans-serif' }}>
             {t('profile.cityDesc')}
           </p>
-          <div className="flex flex-wrap gap-2">
-            {ILE_DE_RE_CITIES.map(c => (
-              <button key={c} onClick={() => setCity(c === city ? '' : c)}
-                className={cn(
-                  'rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 border',
-                  city === c
-                    ? 'border-primary bg-primary text-white shadow-md shadow-primary/20'
-                    : 'border-border bg-background hover:bg-secondary text-foreground'
-                )}
-                style={{ fontFamily: 'Jost, sans-serif' }}>
-                {c}
-              </button>
-            ))}
-          </div>
+          <CommunePicker value={commune} onChange={setCommune} />
+
+          {commune && (
+            <fieldset className="mt-4">
+              <legend className="text-xs font-medium text-muted-foreground mb-2" style={{ fontFamily: 'Jost, sans-serif' }}>
+                {t('profile.radiusTitle')}
+              </legend>
+              <div className="flex flex-wrap gap-2">
+                {RADIUS_OPTIONS.map(km => (
+                  <button key={km} type="button" onClick={() => setRadiusKm(km)} aria-pressed={radiusKm === km}
+                    className={cn(
+                      'rounded-full px-4 py-2 text-sm font-medium transition-all duration-200 border',
+                      radiusKm === km
+                        ? 'border-primary bg-primary text-white shadow-md shadow-primary/20'
+                        : 'border-border bg-background hover:bg-secondary text-foreground'
+                    )}
+                    style={{ fontFamily: 'Jost, sans-serif' }}>
+                    {t('profile.radiusOption', { km })}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          )}
         </div>
 
         {/* Centres d'intérêt */}
@@ -387,7 +417,7 @@ export default function Profile() {
             {t('profile.interestsDesc')}
           </p>
           <div className="flex flex-wrap gap-2">
-            {INTEREST_OPTIONS.map(opt => (
+            {interestsFor(declaredAge).map(opt => (
               <button key={opt.value} onClick={() => toggleInterest(opt.value)}
                 className={cn(
                   'rounded-full px-4 py-2.5 text-sm font-medium transition-all duration-200 border',

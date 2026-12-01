@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { MapPin, Search, X, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { searchAddress, GeocodingResult } from '@/lib/geocoding';
+import { useAuth } from '@/lib/auth-context';
 
 interface LocationPickerProps {
   value: string;
@@ -18,6 +19,7 @@ interface LocationPickerProps {
  */
 export default function LocationPicker({ value, onChange, placeholder }: LocationPickerProps) {
   const { t } = useTranslation();
+  const { zone } = useAuth();
   const [query, setQuery] = useState(value);
   const [results, setResults] = useState<GeocodingResult[]>([]);
   const [loading, setLoading] = useState(false);
@@ -33,7 +35,7 @@ export default function LocationPicker({ value, onChange, placeholder }: Locatio
     if (text.trim().length < 3) { setResults([]); setOpen(false); return; }
     setLoading(true);
     debounceRef.current = setTimeout(async () => {
-      const r = await searchAddress(text);
+      const r = await searchAddress(text, zone);
       setResults(r);
       setOpen(r.length > 0);
       setLoading(false);

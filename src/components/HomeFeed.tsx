@@ -29,7 +29,8 @@ interface Person { user_id: string; name: string | null; photo_url: string | nul
 
 export default function HomeFeed() {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, zone, canModerate } = useAuth();
+  const isAdmin = canModerate(zone?.id);
   const { isBlocked } = useBlockedUsers();
   const navigate = useNavigate();
   const [posts, setPosts] = useState<FeedPost[]>([]);
@@ -46,7 +47,8 @@ export default function HomeFeed() {
   const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
   const loadPosts = useCallback(async () => {
-    const { data } = await supabase.from('feed_posts').select('*').order('created_at', { ascending: false }).limit(30);
+    if (!zone) return;
+    const { data } = await supabase.from('feed_posts').select('*').eq('zone_id', zone.id).order('created_at', { ascending: false }).limit(30);
     if (!data) return;
     setPosts(data);
 
@@ -75,7 +77,7 @@ export default function HomeFeed() {
       (comments || []).forEach(c => { cCounts[c.post_id] = (cCounts[c.post_id] || 0) + 1; });
       setCommentCounts(cCounts);
     }
-  }, [user?.id]);
+  }, [user?.id, zone]);
 
   useEffect(() => { loadPosts(); }, [loadPosts]);
 

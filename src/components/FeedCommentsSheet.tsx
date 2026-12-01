@@ -24,7 +24,9 @@ interface FeedCommentsSheetProps {
 
 export default function FeedCommentsSheet({ postId, onClose, onCommentAdded }: FeedCommentsSheetProps) {
   const { t } = useTranslation();
-  const { user, isAdmin } = useAuth();
+  const { user, zone, canModerate } = useAuth();
+  // Commentaires d'une photo du fil de la zone courante.
+  const isAdmin = canModerate(zone?.id);
   const [comments, setComments] = useState<Comment[] | null>(null);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import BottomNav from '@/components/BottomNav';
@@ -34,7 +34,7 @@ const JOB_REQUEST_STALE_DAYS = 60;
 
 export default function Jobs() {
   const { t, i18n } = useTranslation();
-  const { user } = useAuth();
+  const { user, zone } = useAuth();
   const { isBlocked } = useBlockedUsers();
   const navigate = useNavigate();
   const [offers, setOffers] = useState<JobItem[]>([]);
@@ -46,15 +46,11 @@ export default function Jobs() {
   const [authorNames, setAuthorNames] = useState<Record<string, string | null>>({});
   const [togglingFulfilledId, setTogglingFulfilledId] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (!user) { navigate('/auth'); return; }
-    loadData();
-  }, [user, navigate]);
-
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
+    if (!zone) return;
     const [o, r] = await Promise.all([
-      supabase.from('job_offers').select('*').order('created_at', { ascending: false }),
-      supabase.from('job_requests').select('*').order('created_at', { ascending: false }),
+      supabase.from('job_offers').select('*').eq('zone_id', zone.id).order('created_at', { ascending: false }),
+      supabase.from('job_requests').select('*').eq('zone_id', zone.id).order('created_at', { ascending: false }),
     ]);
     if (o.data) setOffers(o.data);
     if (r.data) setRequests(r.data);
@@ -64,7 +60,12 @@ export default function Jobs() {
       const { data: profiles } = await supabase.from('profiles').select('user_id, name').in('user_id', authorIds);
       setAuthorNames(Object.fromEntries((profiles || []).map(p => [p.user_id, p.name])));
     }
-  };
+  }, [zone]);
+
+  useEffect(() => {
+    if (!user) { navigate('/auth'); return; }
+    loadData();
+  }, [user, navigate, loadData]);
 
   const toggleFulfilled = async (item: JobItem, table: 'job_offers' | 'job_requests') => {
     if (!user) return;

@@ -6,8 +6,10 @@ import { X, Loader2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { reverseGeocode } from '@/lib/geocoding';
 import ErrorBoundary from '@/components/ErrorBoundary';
+import { useAuth } from '@/lib/auth-context';
 
-const ILE_DE_RE_CENTER: [number, number] = [46.1833, -1.4167];
+// Centre de la France métropolitaine, si la zone n'est pas encore chargée.
+const FRANCE_CENTER: [number, number] = [46.6, 2.4];
 
 const pinIcon = L.divIcon({
   className: 'custom-map-marker',
@@ -37,6 +39,7 @@ function ClickHandler({ onPick }: { onPick: (lat: number, lng: number) => void }
  */
 export default function MapLocationPicker({ initialPosition, onConfirm, onClose }: MapLocationPickerProps) {
   const { t } = useTranslation();
+  const { zone } = useAuth();
   const [picked, setPicked] = useState<{ lat: number; lng: number } | null>(initialPosition || null);
   const [label, setLabel] = useState('');
   const [resolving, setResolving] = useState(false);
@@ -68,7 +71,7 @@ export default function MapLocationPicker({ initialPosition, onConfirm, onClose 
 
       <div className="flex-1 relative">
         <ErrorBoundary fallbackTitle={t('mapLocationPicker.mapErrorTitle')} fallbackMessage={t('mapLocationPicker.mapErrorMessage')}>
-          <MapContainer key={mapKey} center={picked ? [picked.lat, picked.lng] : ILE_DE_RE_CENTER} zoom={13}
+          <MapContainer key={mapKey} center={picked ? [picked.lat, picked.lng] : zone ? [zone.latitude, zone.longitude] : FRANCE_CENTER} zoom={picked ? 13 : zone ? zone.default_zoom + 1 : 6}
             style={{ position: 'absolute', inset: 0, zIndex: 0 }} scrollWheelZoom>
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
