@@ -161,3 +161,8 @@ $$;
 revoke execute on function public.trigger_purge_orphan_files() from public, anon, authenticated;
 
 select cron.schedule('purge-orphan-files-daily', '35 3 * * *', $$select public.trigger_purge_orphan_files();$$);
+
+-- ----------------------------------------------------------------------------
+-- 4. Scores (member ids and points) were readable without an account
+-- ----------------------------------------------------------------------------
+revoke all on public.user_points_summary from anon;
