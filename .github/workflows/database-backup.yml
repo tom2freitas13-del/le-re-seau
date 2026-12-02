@@ -1,0 +1,81 @@
+# Weekly copy of the database (accounts, profiles, messages, outings…), kept 90
+# days as an artifact of this workflow. The Supabase free plan makes no backups.
+#
+# The repository is public: the copy is encrypted on the runner, before it is
+# stored, with a passphrase only the team has. Nothing readable leaves it.
+#
+# Does nothing until both secrets exist (GitHub: Settings → Secrets and
+# variables → Actions → New repository secret):
+#   SUPABASE_DB_URL    Supabase → Connect → "Session pooler" connection string,
+#                      with the database password in it (GitHub runners have no
+#                      IPv6: the direct connection does not work from there).
+#   BACKUP_PASSPHRASE  a long random passphrase, also kept in a password manager:
+#                      without it a copy cannot be opened.
+#
+# Opening a copy (Git Bash): gpg -d le-re-seau-AAAA-MM-JJ.tar.gz.gpg | tar -xz
+# Restoring: https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore
+# Files (photos, voice messages) are not in it: they live in Supabase Storage.
+
+name: Database backup
+
+on:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: database-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: Check the secrets
+        id: ready
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "::notice::SUPABASE_DB_URL or BACKUP_PASSPHRASE missing: no backup made."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Install the Supabase CLI
+        if: steps.ready.outputs.ok == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Dump and encrypt
+        if: steps.ready.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir dump
+          # Roles, structure, then data (auth.users included), as Supabase advises.
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f dump/roles.sql --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f dump/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f dump/data.sql --use-copy --data-only
+          tar -czf dump.tar.gz dump
+          out="le-re-seau-$(date -u +%Y-%m-%d).tar.gz.gpg"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+              --symmetric --cipher-algo AES256 --output "$out" dump.tar.gz 3<<< "$BACKUP_PASSPHRASE"
+          rm -rf dump dump.tar.gz
+          ls -l "$out"
+
+      - name: Keep the encrypted copy
+        if: steps.ready.outputs.ok == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: database-backup-${{ github.run_number }}
+          path: le-re-seau-*.tar.gz.gpg
+          retention-days: 90
+          if-no-files-found: error
