@@ -14,6 +14,7 @@ import { setLanguage } from '@/lib/i18n';
 import { getTheme, setTheme, type Theme } from '@/lib/theme';
 import { translateAuthError } from '@/lib/authErrors';
 import { usePendingReportsCount } from '@/lib/usePendingReportsCount';
+import TwoFactorSettings from '@/components/TwoFactorSettings';
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="font-display text-xl font-semibold mb-3">{children}</h3>;
@@ -24,7 +25,7 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
 // La page /profile ne garde que ce qui aide à compléter son profil.
 export default function Settings() {
   const { t, i18n } = useTranslation();
-  const { user, signOut, isAdmin, isModerator } = useAuth();
+  const { user, signOut, isAdmin, isModerator, isOwner } = useAuth();
   const navigate = useNavigate();
   const pendingReports = usePendingReportsCount();
   const [pushPermission, setPushPermission] = useState<NotificationPermission | 'unsupported'>('default');
@@ -157,6 +158,9 @@ export default function Settings() {
             </p>
           )}
         </div>
+
+        {/* Staff only: their powers are worth a second sign-in step. */}
+        {(isAdmin || isOwner || isModerator) && <TwoFactorSettings />}
 
         {/* Notifications push */}
         <div className="card-premium p-5">

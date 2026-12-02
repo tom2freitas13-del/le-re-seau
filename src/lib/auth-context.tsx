@@ -4,6 +4,7 @@ import { supabase } from '@/integrations/supabase/client';
 import type { Database } from '@/integrations/supabase/types';
 import { LANGUAGE_STORAGE_KEY, setLanguage } from '@/lib/i18n';
 import { isMinor as isMinorAge } from '@/lib/minors';
+import { secondStepPending as needsSecondStep, type AssuranceLevel } from '@/lib/mfa';
 
 export type Zone = Database['public']['Tables']['zones']['Row'];
 
@@ -35,6 +36,10 @@ interface AuthContextType {
   // zone : admin, ou modérateur de la zone. Simple aide d'affichage : la RLS
   // reste la vraie barrière.
   canModerate: (zoneId: string | null | undefined) => boolean;
+  // An authenticator app is set up and this session has not given its code
+  // (see SecondStepScreen): staff powers stay closed until it does.
+  secondStepPending: boolean;
+  refreshSecondStep: () => Promise<void>;
   signOut: () => Promise<void>;
 }
 
@@ -55,6 +60,8 @@ export const VISITOR: AuthContextType = {
   moderatedZoneIds: [],
   isModerator: false,
   canModerate: () => false,
+  secondStepPending: false,
+  refreshSecondStep: async () => {},
   signOut: async () => {},
 };
 
@@ -74,6 +81,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [rolesKnownFor, setRolesKnownFor] = useState<string | null>(null);
   const [zone, setZone] = useState<Zone | null>(null);
   const [moderatedZoneIds, setModeratedZoneIds] = useState<string[]>([]);
+  const [assurance, setAssurance] = useState<AssuranceLevel | null>(null);
+
+  // Read from the session itself: no request in most cases.
+  const refreshSecondStep = useCallback(async () => {
+    const { data } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    setAssurance(data ?? null);
+  }, []);
+
+  useEffect(() => {
+    if (!session) { setAssurance(null); return; }
+    refreshSecondStep();
+  }, [session, refreshSecondStep]);
 
   const refreshZone = useCallback(async () => {
     const { data, error } = await supabase.rpc('my_zone');
@@ -179,7 +198,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, rolesLoading, isAdmin, isBanned, isOwner, zone, refreshZone, needsAge: !!user && age === null, isMinor: !!user && isMinorAge(age), ageSaved: setAge, moderatedZoneIds, isModerator, canModerate, signOut }}>
+    <AuthContext.Provider value={{ user, session, loading, rolesLoading, isAdmin, isBanned, isOwner, zone, refreshZone, needsAge: !!user && age === null, isMinor: !!user && isMinorAge(age), ageSaved: setAge, moderatedZoneIds, isModerator, canModerate, secondStepPending: !!user && needsSecondStep(assurance), refreshSecondStep, signOut }}>
       {children}
     </AuthContext.Provider>
   );

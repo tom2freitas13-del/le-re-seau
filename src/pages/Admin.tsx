@@ -11,6 +11,7 @@ import AdminStatsPanel from '@/components/AdminStatsPanel';
 import AdminConversationsPanel from '@/components/AdminConversationsPanel';
 import AdminZonesPanel from '@/components/AdminZonesPanel';
 import AppealsPanel from '@/components/AppealsPanel';
+import TwoFactorReminder from '@/components/TwoFactorReminder';
 import ModerationDialog, { RemoveContentDialog } from '@/components/ModerationDialog';
 import { ModeratedContent, restoreMember, suspendMember, warnMember } from '@/lib/moderation';
 
@@ -213,6 +214,8 @@ export default function Admin() {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 pt-6">
+        <TwoFactorReminder />
+
         {/* Sections (admins uniquement ; un modérateur n'a que les signalements) */}
         {isAdmin && (
         <div className="flex flex-wrap gap-2 mb-6">
