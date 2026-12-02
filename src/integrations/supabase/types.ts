@@ -930,6 +930,13 @@ export interface Database {
           communes: { code: string; name: string; department_code: string; latitude: number; longitude: number; member_count: number; place_count: number }[];
         }[];
       };
+      public_outing: {
+        Args: { outing_id: string };
+        Returns: {
+          title: string; category: string; activity_date: string | null; activity_time: string | null; min_age: number | null;
+          zone_name: string; zone_slug: string; participant_count: number; max_participants: number | null;
+        }[];
+      };
       admin_zone_stats: {
         Args: { zid: string };
         Returns: {

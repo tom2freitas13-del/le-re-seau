@@ -34,6 +34,7 @@ const Chat = lazy(() => import("./pages/Chat"));
 const GroupChat = lazy(() => import("./pages/GroupChat"));
 const Discussions = lazy(() => import("./pages/Discussions"));
 const Activities = lazy(() => import("./pages/Activities"));
+const OutingPage = lazy(() => import("./pages/OutingPage"));
 const NewActivity = lazy(() => import("./pages/NewActivity"));
 const MapView = lazy(() => import("./pages/MapView"));
 const About = lazy(() => import("./pages/About"));
@@ -106,7 +107,7 @@ function AppRoutes() {
           <Route path="/jobs/new" element={<NewJob />} />
           <Route path="/activities" element={<Activities />} />
           <Route path="/activities/new" element={<NewActivity />} />
-          <Route path="/activities/:id" element={<Activities />} />
+          <Route path="/activities/:id" element={<OutingPage />} />
           <Route path="/map" element={<MapView />} />
           <Route path="/chat" element={<Discussions />} />
           <Route path="/chat/:partnerId" element={<Chat />} />

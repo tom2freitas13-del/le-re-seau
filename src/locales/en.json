@@ -1575,5 +1575,24 @@
     "interestsLabel": "What you enjoy (to suggest outings and people)",
     "submit": "Let's go",
     "later": "Photo, bio and the rest: later, from your profile."
+  },
+  "outingPreview": {
+    "metaDescription": "An outing between neighbours on Le Ré-seau.",
+    "tagline": "{{category}}, {{zone}}. An outing between neighbours on Le Ré-seau.",
+    "noDate": "Date to be set",
+    "people_one": "{{count}} going",
+    "people_other": "{{count}} going",
+    "peopleOf_one": "{{count}} going out of {{max}} places",
+    "peopleOf_other": "{{count}} going out of {{max}} places",
+    "minAge": "Ages {{age}} and up",
+    "ctaTitle": "Want to go?",
+    "ctaSubtitle": "Create your free account to join the outing and chat with the group. No ads, and it is not a dating site.",
+    "cta": "Create my account to go",
+    "member": "Already a member?",
+    "goneTitle": "This outing can no longer be seen",
+    "goneTagline": "It may be over, or its organiser removed it.",
+    "goneCtaTitle": "Other outings are waiting",
+    "goneCtaSubtitle": "Outings, help and neighbours near you, for free.",
+    "goneCta": "Discover Le Ré-seau"
   }
 }

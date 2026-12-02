@@ -1575,5 +1575,24 @@
     "interestsLabel": "Ce qui te plaît (pour te proposer des sorties et des gens)",
     "submit": "C'est parti",
     "later": "Photo, présentation et le reste : plus tard, depuis ton profil."
+  },
+  "outingPreview": {
+    "metaDescription": "Une sortie entre voisins proposée sur Le Ré-seau.",
+    "tagline": "{{category}}, {{zone}}. Une sortie entre voisins proposée sur Le Ré-seau.",
+    "noDate": "Date à définir",
+    "people_one": "{{count}} inscrit",
+    "people_other": "{{count}} inscrits",
+    "peopleOf_one": "{{count}} inscrit sur {{max}} places",
+    "peopleOf_other": "{{count}} inscrits sur {{max}} places",
+    "minAge": "À partir de {{age}} ans",
+    "ctaTitle": "Envie d'y aller ?",
+    "ctaSubtitle": "Crée ton compte gratuit pour rejoindre la sortie et discuter avec le groupe. Sans publicité, et ce n'est pas un site de rencontre.",
+    "cta": "Créer mon compte pour y aller",
+    "member": "Déjà membre ?",
+    "goneTitle": "Cette sortie n'est plus visible",
+    "goneTagline": "Elle est peut-être passée, ou son organisateur l’a retirée.",
+    "goneCtaTitle": "D'autres sorties t'attendent",
+    "goneCtaSubtitle": "Sorties, entraide et voisins près de chez toi, gratuitement.",
+    "goneCta": "Découvrir Le Ré-seau"
   }
 }
