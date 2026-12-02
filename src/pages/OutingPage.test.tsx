@@ -55,5 +55,6 @@ describe('a shared outing link', () => {
     open();
     expect(await screen.findByRole('heading', { level: 1, name: "Cette sortie n'est plus visible" })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Découvrir Le Ré-seau' })).toHaveAttribute('href', '/');
+    expect(sessionStorage.getItem('post_auth_redirect')).toBeNull();
   });
 });

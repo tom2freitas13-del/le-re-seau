@@ -28,10 +28,14 @@ function OutingPreview({ id }: { id: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    // After signing up or in, straight back here.
-    setPostAuthRedirect(`/activities/${id}`);
     supabase.rpc('public_outing', { outing_id: id })
-      .then(({ data }) => { if (!cancelled) setOuting(data?.[0] ?? null); });
+      .then(({ data }) => {
+        if (cancelled) return;
+        const found = data?.[0] ?? null;
+        // After signing up or in, straight back to an outing that is still there.
+        if (found) setPostAuthRedirect(`/activities/${id}`);
+        setOuting(found);
+      });
     return () => { cancelled = true; };
   }, [id]);
 
