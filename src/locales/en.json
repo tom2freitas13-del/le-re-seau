@@ -1610,5 +1610,28 @@
     "companionsHint_one": "{{count}} member will be around during your stay.",
     "companionsHint_other": "{{count}} members will be around during your stay.",
     "someone": "A member"
+  },
+  "agenda": {
+    "title": "{{zone}} agenda",
+    "add": "Add an event",
+    "fieldTitle": "Title",
+    "fieldStart": "Date",
+    "fieldEnd": "Until (optional)",
+    "fieldTime": "Times (optional)",
+    "fieldPlace": "Place (optional)",
+    "fieldDescription": "In a few words (optional)",
+    "fieldUrl": "Link to find out more (optional)",
+    "required": "Enter at least a title and a date.",
+    "orderError": "The end date must come after the start date.",
+    "urlError": "The link must start with https:// (or http://).",
+    "publish": "Publish",
+    "cancel": "Cancel",
+    "published": "Event added to the agenda.",
+    "saveError": "Could not save right now. Try again in a moment.",
+    "removeConfirm": "Remove \"{{title}}\" from the agenda?",
+    "remove": "Remove \"{{title}}\"",
+    "span": "from {{from}} to {{to}}",
+    "more": "More info",
+    "emptyStaff": "No upcoming events. Add the local markets, festivals and concerts: every member of the zone will see them here."
   }
 }

@@ -62,6 +62,36 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['zones']['Insert']>;
         Relationships: [];
       };
+      local_events: {
+        Row: {
+          id: string;
+          zone_id: string;
+          title: string;
+          description: string | null;
+          starts_on: string;
+          ends_on: string | null;
+          time_text: string | null;
+          place: string | null;
+          url: string | null;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          zone_id: string;
+          title: string;
+          description?: string | null;
+          starts_on: string;
+          ends_on?: string | null;
+          time_text?: string | null;
+          place?: string | null;
+          url?: string | null;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['local_events']['Insert']>;
+        Relationships: [];
+      };
       member_stays: {
         Row: {
           user_id: string;

@@ -1610,5 +1610,28 @@
     "companionsHint_one": "{{count}} membre sera là pendant ton séjour.",
     "companionsHint_other": "{{count}} membres seront là pendant ton séjour.",
     "someone": "Un membre"
+  },
+  "agenda": {
+    "title": "Agenda {{zone}}",
+    "add": "Ajouter un événement",
+    "fieldTitle": "Titre",
+    "fieldStart": "Date",
+    "fieldEnd": "Jusqu’au (facultatif)",
+    "fieldTime": "Horaires (facultatif)",
+    "fieldPlace": "Lieu (facultatif)",
+    "fieldDescription": "En quelques mots (facultatif)",
+    "fieldUrl": "Lien pour en savoir plus (facultatif)",
+    "required": "Indique au moins un titre et une date.",
+    "orderError": "La date de fin doit suivre celle de début.",
+    "urlError": "Le lien doit commencer par https:// (ou http://).",
+    "publish": "Publier",
+    "cancel": "Annuler",
+    "published": "Événement ajouté à l’agenda.",
+    "saveError": "Impossible d’enregistrer pour le moment. Réessaie dans un instant.",
+    "removeConfirm": "Retirer « {{title}} » de l’agenda ?",
+    "remove": "Retirer « {{title}} »",
+    "span": "du {{from}} au {{to}}",
+    "more": "Plus d'infos",
+    "emptyStaff": "Aucun événement à venir. Ajoute les marchés, fêtes et concerts du coin : tous les membres de la zone les verront ici."
   }
 }

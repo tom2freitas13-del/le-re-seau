@@ -13,6 +13,7 @@ import { placeStyle, presentCategories } from '@/lib/places';
 import LocalImage from '@/components/LocalImage';
 import PlaceCredit from '@/components/PlaceCredit';
 import { shareToWhatsApp } from '@/lib/share';
+import LocalAgenda from '@/components/LocalAgenda';
 import { ReportButton } from '@/components/ReportModal';
 import { setPostAuthRedirect } from '@/lib/postAuthRedirect';
 import { useBlockedUsers } from '@/lib/useBlockedUsers';
@@ -391,6 +392,7 @@ export default function Activities() {
             </button>
           </div>
         )}
+        {!loading && view === 'upcoming' && <LocalAgenda />}
         {view === 'highlights' ? (
           <>
             <div className="flex gap-2 overflow-x-auto pb-1 mb-4 -mx-4 px-4">
