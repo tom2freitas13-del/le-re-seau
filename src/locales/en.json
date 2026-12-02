@@ -141,6 +141,8 @@
     "emptyDesc": "New messages, posts and reactions will show up here."
   },
   "auth": {
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
     "welcomeBack": "Welcome back 🌊",
     "joinCommunity": "Join the community",
     "continueWithGoogle": "Continue with Google",
@@ -166,7 +168,6 @@
     "rateLimited": "Too many attempts. Wait a moment and try again.",
     "weakPassword": "This password isn't accepted (8 characters minimum, different from the old one).",
     "sessionExpired": "Your session has expired. Sign in again and retry.",
-    "confirmEmailSent": "Account created! Check your inbox (and spam folder) to confirm your address before signing in.",
     "loginSuccess": "Logged in! 🌊",
     "signupSuccess": "Signup successful! Check your email 📬",
     "acceptTermsError": "Please accept the terms of use and privacy policy.",
@@ -221,7 +222,6 @@
     "step3Title": "Explore your area",
     "step3Desc": "The map gathers members' outings and the good spots around you. Plus discussion rooms and classified ads.",
     "notADatingApp": "Le Ré-seau is not a dating app: it's an ad-free neighbourly network for outings and mutual help.",
-    "ctaProfile": "Create my profile",
     "ctaExplore": "I'd rather browse the outings first"
   },
   "todayOnIsland": {
@@ -1558,5 +1558,22 @@
     "adminTitle": "Protect your admin access",
     "adminBody": "Turn on two-step sign-in: with your password alone, nobody will be able to use your powers any more.",
     "adminCta": "Turn on now"
+  },
+  "confirmEmail": {
+    "title": "Check your inbox",
+    "sentTo": "A confirmation link was just sent to",
+    "hint": "Click it to activate your account. Nothing after a few minutes? Look in your spam or promotions folder.",
+    "resend": "Send the email again",
+    "resendIn": "Send again in {{seconds}} s",
+    "resent": "Email sent again.",
+    "done": "I've confirmed, sign me in"
+  },
+  "quickProfile": {
+    "title": "Introduce yourself",
+    "nameLabel": "Your first name",
+    "nameRequired": "Enter your first name: it is what other members will see.",
+    "interestsLabel": "What you enjoy (to suggest outings and people)",
+    "submit": "Let's go",
+    "later": "Photo, bio and the rest: later, from your profile."
   }
 }

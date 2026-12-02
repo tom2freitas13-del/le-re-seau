@@ -141,6 +141,8 @@
     "emptyDesc": "Les nouveaux messages, publications et réactions apparaîtront ici."
   },
   "auth": {
+    "showPassword": "Afficher le mot de passe",
+    "hidePassword": "Masquer le mot de passe",
     "welcomeBack": "Bon retour parmi nous 🌊",
     "joinCommunity": "Rejoins la communauté",
     "continueWithGoogle": "Continuer avec Google",
@@ -166,7 +168,6 @@
     "rateLimited": "Trop de tentatives. Patiente un instant puis réessaie.",
     "weakPassword": "Ce mot de passe n'est pas accepté (8 caractères minimum, différent de l'ancien).",
     "sessionExpired": "Ta session a expiré. Reconnecte-toi et réessaie.",
-    "confirmEmailSent": "Compte créé ! Vérifie ta boîte mail (et tes spams) pour confirmer ton adresse avant de te connecter.",
     "loginSuccess": "Connexion réussie ! 🌊",
     "signupSuccess": "Inscription réussie ! Vérifiez votre email 📬",
     "acceptTermsError": "Merci d'accepter les conditions d'utilisation et la politique de confidentialité.",
@@ -221,7 +222,6 @@
     "step3Title": "Explore ton coin",
     "step3Desc": "La carte regroupe les sorties des membres et les bons spots autour de toi. Plus les salons de discussion et les petites annonces.",
     "notADatingApp": "Le Ré-seau n'est pas une appli de rencontre : c'est un réseau d'entraide et de sorties entre voisins, sans publicité.",
-    "ctaProfile": "Créer mon profil",
     "ctaExplore": "Je préfère d'abord jeter un œil aux sorties"
   },
   "todayOnIsland": {
@@ -1558,5 +1558,22 @@
     "adminTitle": "Protège ton accès administrateur",
     "adminBody": "Active la double authentification : avec ton seul mot de passe, personne ne pourra plus utiliser tes pouvoirs.",
     "adminCta": "Activer maintenant"
+  },
+  "confirmEmail": {
+    "title": "Vérifie ta boîte mail",
+    "sentTo": "Un lien de confirmation vient de partir à",
+    "hint": "Clique dessus pour activer ton compte. Rien reçu après quelques minutes ? Regarde dans les spams ou les promotions.",
+    "resend": "Renvoyer l'email",
+    "resendIn": "Renvoyer dans {{seconds}} s",
+    "resent": "Email renvoyé.",
+    "done": "J'ai confirmé, me connecter"
+  },
+  "quickProfile": {
+    "title": "Présente-toi en deux mots",
+    "nameLabel": "Ton prénom",
+    "nameRequired": "Indique ton prénom : c’est ce que les autres membres verront.",
+    "interestsLabel": "Ce qui te plaît (pour te proposer des sorties et des gens)",
+    "submit": "C'est parti",
+    "later": "Photo, présentation et le reste : plus tard, depuis ton profil."
   }
 }
