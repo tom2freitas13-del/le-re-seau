@@ -28,9 +28,19 @@ $$;
 create function auth.role() returns text language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claim.role', true), ''), 'anon')
 $$;
+-- Second sign-in step: select set_config('request.jwt.claim.aal', 'aal2', false)
 create function auth.jwt() returns jsonb language sql stable as $$
-  select jsonb_build_object('sub', auth.uid(), 'role', auth.role())
+  select jsonb_build_object('sub', auth.uid(), 'role', auth.role(),
+                            'aal', coalesce(nullif(current_setting('request.jwt.claim.aal', true), ''), 'aal1'))
 $$;
+-- Authenticator apps set up by members (Supabase Auth MFA).
+create table auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  factor_type text not null default 'totp',
+  status text not null default 'unverified',
+  created_at timestamptz not null default now()
+);
 
 -- storage -----------------------------------------------------------------
 create schema storage;

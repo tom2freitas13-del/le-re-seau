@@ -32,16 +32,19 @@ export async function freshDatabase(order: (files: string[]) => string[] = f => 
   return db;
 }
 
-/** Runs `fn` as the given user (anon when null) with RLS applied, then resets to superuser. */
-export async function asUser<T>(db: PGlite, userId: string | null, fn: () => Promise<T>): Promise<T> {
+/**
+ * Runs `fn` as the given user (anon when null) with RLS applied, then resets to superuser.
+ * `aal`: 'aal2' once the session passed the second sign-in step (authenticator app).
+ */
+export async function asUser<T>(db: PGlite, userId: string | null, fn: () => Promise<T>, aal: 'aal1' | 'aal2' = 'aal1'): Promise<T> {
   const role = userId ? 'authenticated' : 'anon';
-  await db.query(`select set_config('request.jwt.claim.sub', $1, false), set_config('request.jwt.claim.role', $2, false)`, [userId ?? '', role]);
+  await db.query(`select set_config('request.jwt.claim.sub', $1, false), set_config('request.jwt.claim.role', $2, false), set_config('request.jwt.claim.aal', $3, false)`, [userId ?? '', role, aal]);
   await db.exec(`set role ${role}`);
   try {
     return await fn();
   } finally {
     await db.exec(`reset role`);
-    await db.query(`select set_config('request.jwt.claim.sub', '', false)`);
+    await db.query(`select set_config('request.jwt.claim.sub', '', false), set_config('request.jwt.claim.aal', '', false)`);
   }
 }
 
