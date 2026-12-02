@@ -64,7 +64,7 @@ export default function MapLocationPicker({ initialPosition, onConfirm, onClose 
     <div className="fixed inset-0 z-[100] bg-background flex flex-col">
       <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-md border-b border-border/50 px-4 py-3 flex items-center justify-between">
         <h2 className="font-display text-lg font-semibold">{t('mapLocationPicker.title')}</h2>
-        <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+        <button aria-label={t('a11y.close')} onClick={onClose} className="text-muted-foreground hover:text-foreground">
           <X className="h-5 w-5" />
         </button>
       </div>

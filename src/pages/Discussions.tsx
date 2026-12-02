@@ -160,7 +160,7 @@ export default function Discussions() {
     <div className="min-h-screen pb-28 bg-background">
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-lg mx-auto px-4 py-4 flex items-center gap-3">
-          <button onClick={handleBack} className="min-h-10 min-w-10 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors flex-shrink-0">
+          <button aria-label={t('a11y.back')} onClick={handleBack} className="min-h-10 min-w-10 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors flex-shrink-0">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="h-10 w-10 rounded-2xl bg-ocean-light flex items-center justify-center flex-shrink-0">
@@ -397,7 +397,7 @@ function MessagesView({ onBack }: { onBack: () => void }) {
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <button onClick={onBack} className="text-muted-foreground hover:text-foreground transition-colors">
+            <button aria-label={t('a11y.back')} onClick={onBack} className="text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <h1 className="font-display text-lg font-semibold">{t('messagesView.title')}</h1>
@@ -610,7 +610,7 @@ function CreateGroupModal({ onClose, onCreated }: { onClose: () => void; onCreat
           <h2 className="font-display text-xl font-semibold flex items-center gap-2">
             <Users className="h-5 w-5 text-primary" /> {t('createGroupModal.title')}
           </h2>
-          <button onClick={onClose} className="text-muted-foreground hover:text-foreground">
+          <button aria-label={t('a11y.close')} onClick={onClose} className="text-muted-foreground hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -876,7 +876,7 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
     <div className="min-h-screen flex flex-col bg-background">
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={onBack} className="text-muted-foreground hover:text-foreground transition-colors">
+          <button aria-label={t('a11y.back')} onClick={onBack} className="text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <span className="text-xl">{salon.emoji}</span>
@@ -972,7 +972,7 @@ function SalonView({ salonId, onBack }: { salonId: string; onBack: () => void })
             className="flex-1 px-4 py-3 rounded-full border border-border bg-background text-base outline-none focus:ring-2 focus:ring-primary/20"
             style={{ fontFamily: 'Jost, sans-serif' }} />
           {content.trim() ? (
-            <button type="submit" disabled={sending}
+            <button aria-label={t('a11y.send')} type="submit" disabled={sending}
               className="h-11 w-11 rounded-full bg-primary text-white flex items-center justify-center disabled:opacity-50 flex-shrink-0">
               <Send className="h-4 w-4" />
             </button>
@@ -1192,7 +1192,7 @@ function ForumView({ onBack }: { onBack: () => void }) {
     <div className="min-h-screen pb-28 bg-background">
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={onBack} className="text-muted-foreground hover:text-foreground transition-colors">
+          <button aria-label={t('a11y.back')} onClick={onBack} className="text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <h1 className="font-display text-lg font-semibold">{t('forumView.title')}</h1>
@@ -1228,7 +1228,7 @@ function ForumView({ onBack }: { onBack: () => void }) {
               ) : (
                 <AttachmentAudio address={pendingAttachment.url} className="h-9" />
               )}
-              <button onClick={() => setPendingAttachment(null)}
+              <button aria-label={t('a11y.removePhoto')} onClick={() => setPendingAttachment(null)}
                 className="absolute -top-2 -right-2 h-6 w-6 rounded-full bg-destructive text-white flex items-center justify-center">
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -1303,7 +1303,7 @@ function ForumView({ onBack }: { onBack: () => void }) {
             )}
             <div className="flex items-center gap-4 pt-1">
               <div className="flex items-center gap-1">
-                <button onClick={() => toggleLike(post.id)} className={cn('flex items-center p-1 -m-1', myLikes.has(post.id) ? 'text-red-500' : 'text-muted-foreground')}>
+                <button aria-label={t('a11y.like')} onClick={() => toggleLike(post.id)} className={cn('flex items-center p-1 -m-1', myLikes.has(post.id) ? 'text-red-500' : 'text-muted-foreground')}>
                   <Heart className={cn('h-4 w-4', myLikes.has(post.id) && 'fill-red-500')} />
                 </button>
                 <button

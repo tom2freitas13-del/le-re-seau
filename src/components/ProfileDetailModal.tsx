@@ -51,7 +51,7 @@ export default function ProfileDetailModal({ profile, matchScore, onClose }: Pro
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
 
-        <button onClick={onClose}
+        <button aria-label={t('a11y.close')} onClick={onClose}
           className="absolute top-4 left-4 h-9 w-9 rounded-full glass flex items-center justify-center text-foreground hover:bg-white/90 transition-colors">
           <X className="h-4.5 w-4.5" />
         </button>

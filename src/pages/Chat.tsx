@@ -316,7 +316,7 @@ export default function Chat() {
     <div className="min-h-screen flex flex-col bg-background">
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={handleBack} className="min-h-10 min-w-10 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
+          <button aria-label={t('a11y.back')} onClick={handleBack} className="min-h-10 min-w-10 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <button onClick={() => partner && setDetailOpen(true)} disabled={!partner} className="flex items-center gap-3 flex-1 min-w-0 text-left">
@@ -344,7 +344,7 @@ export default function Chat() {
           </button>
 
           <div className="relative">
-            <button onClick={() => setMenuOpen(!menuOpen)} className="min-h-10 min-w-10 flex items-center justify-center text-muted-foreground hover:text-foreground">
+            <button aria-label={t('a11y.moreActions')} onClick={() => setMenuOpen(!menuOpen)} className="min-h-10 min-w-10 flex items-center justify-center text-muted-foreground hover:text-foreground">
               <MoreVertical className="h-5 w-5" />
             </button>
             {menuOpen && (
@@ -423,7 +423,7 @@ export default function Chat() {
                         {m.content}
                       </div>
                     )}
-                    <button onClick={() => setPickerFor(pickerFor === m.id ? null : m.id)}
+                    <button aria-label={t('a11y.react')} onClick={() => setPickerFor(pickerFor === m.id ? null : m.id)}
                       className="h-9 w-9 flex items-center justify-center text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0">
                       <SmilePlus className="h-4 w-4" />
                     </button>
@@ -522,7 +522,7 @@ export default function Chat() {
                 style={{ fontFamily: 'Jost, sans-serif' }}
               />
               {content.trim() ? (
-                <button type="submit" disabled={sending}
+                <button aria-label={t('a11y.send')} type="submit" disabled={sending}
                   className="h-11 w-11 rounded-full bg-primary text-white flex items-center justify-center disabled:opacity-50 flex-shrink-0">
                   <Send className="h-4 w-4" />
                 </button>

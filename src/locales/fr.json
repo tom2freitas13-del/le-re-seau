@@ -1633,5 +1633,27 @@
     "span": "du {{from}} au {{to}}",
     "more": "Plus d'infos",
     "emptyStaff": "Aucun événement à venir. Ajoute les marchés, fêtes et concerts du coin : tous les membres de la zone les verront ici."
+  },
+  "a11y": {
+    "rating": "Note",
+    "close": "Fermer",
+    "back": "Retour",
+    "send": "Envoyer",
+    "delete": "Supprimer",
+    "like": "J'aime",
+    "share": "Partager",
+    "moreActions": "Plus d'actions",
+    "react": "Réagir",
+    "dismiss": "Masquer",
+    "removePhoto": "Retirer la photo",
+    "removeFilter": "Retirer le filtre",
+    "clearPlace": "Effacer le lieu",
+    "addStory": "Ajouter une story",
+    "rate_one": "{{count}} étoile",
+    "rate_other": "{{count}} étoiles",
+    "likers_one": "{{count}} personne aime, voir qui",
+    "likers_other": "{{count}} personnes aiment, voir qui",
+    "viewers_one": "Vu par {{count}} personne, voir qui",
+    "viewers_other": "Vu par {{count}} personnes, voir qui"
   }
 }

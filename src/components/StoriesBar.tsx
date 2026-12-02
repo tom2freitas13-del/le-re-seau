@@ -89,7 +89,7 @@ export default function StoriesBar() {
                 )}
               </div>
             </div>
-            <button onClick={(e) => { e.stopPropagation(); setShowCreate(true); }}
+            <button aria-label={t('a11y.addStory')} onClick={(e) => { e.stopPropagation(); setShowCreate(true); }}
               className="absolute -bottom-0.5 -right-0.5 h-5 w-5 rounded-full bg-primary text-white flex items-center justify-center border-2 border-card">
               <Plus className="h-3 w-3" />
             </button>

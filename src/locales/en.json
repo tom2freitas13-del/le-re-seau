@@ -1633,5 +1633,27 @@
     "span": "from {{from}} to {{to}}",
     "more": "More info",
     "emptyStaff": "No upcoming events. Add the local markets, festivals and concerts: every member of the zone will see them here."
+  },
+  "a11y": {
+    "rating": "Rating",
+    "close": "Close",
+    "back": "Back",
+    "send": "Send",
+    "delete": "Delete",
+    "like": "Like",
+    "share": "Share",
+    "moreActions": "More actions",
+    "react": "React",
+    "dismiss": "Dismiss",
+    "removePhoto": "Remove the photo",
+    "removeFilter": "Remove the filter",
+    "clearPlace": "Clear the place",
+    "addStory": "Add a story",
+    "rate_one": "{{count}} star",
+    "rate_other": "{{count}} stars",
+    "likers_one": "{{count}} person likes this, see who",
+    "likers_other": "{{count}} people like this, see who",
+    "viewers_one": "Seen by {{count}} person, see who",
+    "viewers_other": "Seen by {{count}} people, see who"
   }
 }

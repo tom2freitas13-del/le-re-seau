@@ -278,7 +278,7 @@ export default function Social() {
               <span className="text-sm font-medium text-primary" style={{ fontFamily: 'Jost, sans-serif' }}>
                 {t('social.cityFilterLabel', { city: cityFilter })}
               </span>
-              <button onClick={clearCityFilter} className="text-primary hover:opacity-70 transition-opacity flex-shrink-0">
+              <button aria-label={t('a11y.removeFilter')} onClick={clearCityFilter} className="text-primary hover:opacity-70 transition-opacity flex-shrink-0">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>

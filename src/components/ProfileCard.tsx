@@ -184,7 +184,7 @@ export default function ProfileCard({ profile, matchScore, totalPoints }: Profil
           ) : <span />}
 
           <div className="flex flex-col items-end gap-1.5 flex-shrink-0 relative">
-            <button
+            <button aria-label={t('a11y.moreActions')}
               onClick={(e) => { e.stopPropagation(); setMenuOpen(!menuOpen); }}
               className="h-10 w-10 rounded-full glass flex items-center justify-center text-foreground hover:bg-white/90 transition-colors">
               <MoreVertical className="h-4 w-4" />

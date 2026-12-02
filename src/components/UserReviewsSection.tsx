@@ -18,10 +18,11 @@ interface Review {
 }
 
 function StarPicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const { t } = useTranslation();
   return (
-    <div className="flex gap-1">
+    <div className="flex gap-1" role="group" aria-label={t('a11y.rating')}>
       {[1, 2, 3, 4, 5].map(n => (
-        <button key={n} type="button" onClick={() => onChange(n)} className="p-0.5">
+        <button aria-label={t('a11y.rate', { count: n })} aria-pressed={n === value} key={n} type="button" onClick={() => onChange(n)} className="p-0.5">
           <Star className={cn('h-6 w-6', n <= value ? 'fill-gold text-gold' : 'text-muted-foreground')} />
         </button>
       ))}

@@ -306,7 +306,7 @@ export default function GroupChat() {
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-lg mx-auto px-4 py-3 flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <button onClick={handleBack} className="text-muted-foreground hover:text-foreground transition-colors">
+            <button aria-label={t('a11y.back')} onClick={handleBack} className="text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="h-5 w-5" />
             </button>
             <div className="h-9 w-9 rounded-full bg-pine-light flex items-center justify-center text-lg flex-shrink-0">
@@ -427,7 +427,7 @@ export default function GroupChat() {
             style={{ fontFamily: 'Jost, sans-serif' }}
           />
           {content.trim() ? (
-            <button type="submit" disabled={sending}
+            <button aria-label={t('a11y.send')} type="submit" disabled={sending}
               className="h-11 w-11 rounded-full bg-primary text-white flex items-center justify-center disabled:opacity-50 flex-shrink-0">
               <Send className="h-4 w-4" />
             </button>

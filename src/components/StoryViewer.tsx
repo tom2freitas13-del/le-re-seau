@@ -195,11 +195,11 @@ export default function StoryViewer({ groups, startGroupIndex, onClose }: {
         <p className="text-white text-sm font-medium flex-1" style={{ fontFamily: 'Jost, sans-serif' }}>{group.name || t('storyViewer.defaultMember')}</p>
         <p className="text-white/60 text-xs">{timeAgo(story.created_at, t)}</p>
         {isMine && (
-          <button onClick={() => { setPaused(true); setConfirmDelete(true); }} disabled={deleting} className="h-9 w-9 flex items-center justify-center text-white flex-shrink-0 disabled:opacity-50">
+          <button aria-label={t('a11y.delete')} onClick={() => { setPaused(true); setConfirmDelete(true); }} disabled={deleting} className="h-9 w-9 flex items-center justify-center text-white flex-shrink-0 disabled:opacity-50">
             <Trash2 className="h-4.5 w-4.5" />
           </button>
         )}
-        <button onClick={onClose} className="h-9 w-9 flex items-center justify-center text-white flex-shrink-0">
+        <button aria-label={t('a11y.close')} onClick={onClose} className="h-9 w-9 flex items-center justify-center text-white flex-shrink-0">
           <X className="h-5 w-5" />
         </button>
       </div>
@@ -258,7 +258,7 @@ export default function StoryViewer({ groups, startGroupIndex, onClose }: {
             style={{ fontFamily: 'Jost, sans-serif' }}
           />
           {replyText.trim() && (
-            <button type="submit" disabled={sendingReply}
+            <button aria-label={t('a11y.send')} type="submit" disabled={sendingReply}
               className="h-10 w-10 rounded-full bg-white text-black flex items-center justify-center flex-shrink-0 disabled:opacity-50">
               <Send className="h-4 w-4" />
             </button>

@@ -41,7 +41,7 @@ export default function MiniProfileModal({ userId, onClose }: { userId: string; 
   return (
     <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center px-4" onClick={onClose}>
       <div className="bg-card rounded-3xl p-5 w-full max-w-xs space-y-3 relative" onClick={e => e.stopPropagation()}>
-        <button onClick={onClose} className="absolute top-3 right-3 h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
+        <button aria-label={t('a11y.close')} onClick={onClose} className="absolute top-3 right-3 h-8 w-8 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-secondary transition-colors">
           <X className="h-4 w-4" />
         </button>
 

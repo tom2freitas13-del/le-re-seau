@@ -118,7 +118,7 @@ export default function NewActivity() {
     <div className="min-h-screen pb-28 bg-background">
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-lg mx-auto px-4 py-4 flex items-center gap-3">
-          <button onClick={handleBack} className="text-muted-foreground hover:text-foreground transition-colors">
+          <button aria-label={t('a11y.back')} onClick={handleBack} className="text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2">

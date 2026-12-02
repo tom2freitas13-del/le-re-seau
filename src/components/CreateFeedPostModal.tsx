@@ -56,7 +56,7 @@ export default function CreateFeedPostModal({ onClose, onPosted }: CreateFeedPos
       <div className="bg-background rounded-t-3xl w-full max-w-lg max-h-[85vh] overflow-y-auto safe-area-bottom" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-5 pb-3">
           <h2 className="font-display text-lg font-semibold">{t('feed.createTitle')}</h2>
-          <button onClick={onClose} className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:text-destructive transition-colors">
+          <button aria-label={t('a11y.close')} onClick={onClose} className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:text-destructive transition-colors">
             <X className="h-4 w-4" />
           </button>
         </div>
@@ -67,7 +67,7 @@ export default function CreateFeedPostModal({ onClose, onPosted }: CreateFeedPos
           {preview ? (
             <div className="relative rounded-2xl overflow-hidden bg-ocean-light">
               <img src={preview} alt="" className="w-full max-h-80 object-cover" />
-              <button onClick={() => { setFile(null); setPreview(null); }}
+              <button aria-label={t('a11y.removePhoto')} onClick={() => { setFile(null); setPreview(null); }}
                 className="absolute top-3 right-3 h-8 w-8 rounded-full glass flex items-center justify-center text-foreground hover:bg-white/90 transition-colors">
                 <X className="h-4 w-4" />
               </button>
