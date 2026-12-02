@@ -17,11 +17,13 @@ import CommunePicker from '@/components/CommunePicker';
 import type { Commune } from '@/lib/communes';
 import { communeFromProfile, communeToProfileColumns } from '@/lib/profileLocation';
 import { usePendingReportsCount } from '@/lib/usePendingReportsCount';
+import { MAX_PHOTO_SIZE_MB, uploadPhoto } from '@/lib/attachments';
+import { PHOTO_SIDE } from '@/lib/photos';
+import StayCard from '@/components/StayCard';
 
 const BIO_MAX = 300;
 // Rayons proposés (bornés côté base entre 5 et 100 km).
 const RADIUS_OPTIONS = [10, 25, 50, 100] as const;
-const MAX_PHOTO_SIZE_MB = 5;
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="font-display text-xl font-semibold mb-3">{children}</h3>;
@@ -106,13 +108,10 @@ export default function Profile() {
     }
 
     setUploading(true);
-    const ext = file.name.split('.').pop();
-    const path = `${user.id}/${Date.now()}.${ext}`;
-    const { error } = await supabase.storage.from('avatars').upload(path, file, { upsert: true });
-    if (error) { toast.error(t('profile.photoUploadError')); setUploading(false); return; }
-    const { data: { publicUrl } } = supabase.storage.from('avatars').getPublicUrl(path);
-    setPhotoUrl(publicUrl);
+    const publicUrl = await uploadPhoto('avatars', user.id, file, PHOTO_SIDE.avatar);
     setUploading(false);
+    if (!publicUrl) { toast.error(t('profile.photoUploadError')); return; }
+    setPhotoUrl(publicUrl);
   };
 
   const toggleInterest = (v: string) =>
@@ -409,6 +408,9 @@ export default function Profile() {
             </fieldset>
           )}
         </div>
+
+        {/* Dates de séjour : vues de personne d'autre */}
+        <StayCard />
 
         {/* Centres d'intérêt */}
         <div className="card-premium p-5">

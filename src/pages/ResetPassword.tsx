@@ -76,7 +76,7 @@ export default function ResetPassword() {
                     onChange={e => setPassword(e.target.value)} required minLength={8} autoComplete="new-password"
                     className="w-full px-4 py-3.5 rounded-xl border border-border/60 bg-white/80 text-sm outline-none focus:ring-2 focus:ring-primary/30 pr-10"
                     style={{ fontFamily: 'Jost, sans-serif' }} />
-                  <button type="button" onClick={() => setShowPwd(!showPwd)}
+                  <button aria-label={t(showPwd ? 'auth.hidePassword' : 'auth.showPassword')} aria-pressed={showPwd} type="button" onClick={() => setShowPwd(!showPwd)}
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
                     {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>

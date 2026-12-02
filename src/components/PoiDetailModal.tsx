@@ -38,10 +38,11 @@ interface PoiDetailModalProps {
 }
 
 function StarPicker({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const { t } = useTranslation();
   return (
-    <div className="flex gap-1">
+    <div className="flex gap-1" role="group" aria-label={t('a11y.rating')}>
       {[1, 2, 3, 4, 5].map(n => (
-        <button key={n} type="button" onClick={() => onChange(n)} className="p-0.5">
+        <button aria-label={t('a11y.rate', { count: n })} aria-pressed={n === value} key={n} type="button" onClick={() => onChange(n)} className="p-0.5">
           <Star className={cn('h-6 w-6', n <= value ? 'fill-gold text-gold' : 'text-muted-foreground')} />
         </button>
       ))}
@@ -108,7 +109,7 @@ export default function PoiDetailModal({ poi, onClose }: PoiDetailModalProps) {
           <div className="relative h-36 sm:h-44 rounded-t-3xl overflow-hidden">
             <img src={poi.image_url} alt={poi.name} className="h-full w-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />
             <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-            <button onClick={onClose}
+            <button aria-label={t('a11y.close')} onClick={onClose}
               className="absolute top-3 right-3 h-8 w-8 rounded-full glass flex items-center justify-center text-foreground hover:bg-white/90 transition-colors">
               <X className="h-4 w-4" />
             </button>
@@ -122,7 +123,7 @@ export default function PoiDetailModal({ poi, onClose }: PoiDetailModalProps) {
               <span className="text-2xl">{placeStyle(poi.category).emoji}</span>
               <h2 className="font-display text-xl font-semibold">{poi.name}</h2>
             </div>
-            <button onClick={onClose} className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:text-destructive transition-colors flex-shrink-0">
+            <button aria-label={t('a11y.close')} onClick={onClose} className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:text-destructive transition-colors flex-shrink-0">
               <X className="h-4 w-4" />
             </button>
           </div>

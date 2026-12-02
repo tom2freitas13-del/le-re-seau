@@ -9,6 +9,7 @@ import { PresenceProvider } from "@/lib/presence-context";
 import { UnreadProvider } from "@/lib/unread-context";
 import BannedScreen from "@/components/BannedScreen";
 import AgeGate from "@/components/AgeGate";
+import SecondStepScreen from "@/components/SecondStepScreen";
 import PrerenderSwap from "@/components/PrerenderSwap";
 import { isAgeGateExempt } from "@/lib/ageGate";
 import { isZonePath } from "@/lib/routes";
@@ -33,6 +34,7 @@ const Chat = lazy(() => import("./pages/Chat"));
 const GroupChat = lazy(() => import("./pages/GroupChat"));
 const Discussions = lazy(() => import("./pages/Discussions"));
 const Activities = lazy(() => import("./pages/Activities"));
+const OutingPage = lazy(() => import("./pages/OutingPage"));
 const NewActivity = lazy(() => import("./pages/NewActivity"));
 const MapView = lazy(() => import("./pages/MapView"));
 const About = lazy(() => import("./pages/About"));
@@ -63,7 +65,7 @@ const queryClient = new QueryClient();
 const ALWAYS_ACCESSIBLE = ['/', '/about', '/auth', '/reset-password', '/community-rules', '/privacy', '/terms', '/legal-notice'];
 
 function AppRoutes() {
-  const { isBanned, needsAge, loading } = useAuth();
+  const { isBanned, needsAge, loading, secondStepPending } = useAuth();
   const location = useLocation();
   useGlobalMessageNotifications();
   useGlobalPointsNotifications();
@@ -73,6 +75,10 @@ function AppRoutes() {
   // du reste de l'application, sur toutes les pages sauf celles toujours accessibles.
   // Les pages de zone et de commune sont publiques par nature (SEO).
   const alwaysAccessible = ALWAYS_ACCESSIBLE.includes(location.pathname) || isZonePath(location.pathname);
+  // Accounts with an authenticator app give its code before anything else.
+  if (!loading && secondStepPending && !alwaysAccessible) {
+    return <SecondStepScreen />;
+  }
   if (!loading && isBanned && !alwaysAccessible) {
     return <BannedScreen />;
   }
@@ -101,7 +107,7 @@ function AppRoutes() {
           <Route path="/jobs/new" element={<NewJob />} />
           <Route path="/activities" element={<Activities />} />
           <Route path="/activities/new" element={<NewActivity />} />
-          <Route path="/activities/:id" element={<Activities />} />
+          <Route path="/activities/:id" element={<OutingPage />} />
           <Route path="/map" element={<MapView />} />
           <Route path="/chat" element={<Discussions />} />
           <Route path="/chat/:partnerId" element={<Chat />} />

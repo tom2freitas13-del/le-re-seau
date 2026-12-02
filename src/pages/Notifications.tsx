@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Bell, MessageCircle, Image as ImageIcon, Heart, MessageSquare, CheckCheck, ShieldCheck, Calendar, MapPinned } from 'lucide-react';
+import { ArrowLeft, Bell, MessageCircle, Image as ImageIcon, Heart, MessageSquare, CheckCheck, ShieldCheck, Calendar, MapPinned, CalendarRange } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { formatMessageTime } from '@/lib/constants';
@@ -9,7 +9,7 @@ import BottomNav from '@/components/BottomNav';
 
 interface Notification {
   id: string;
-  type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened' | 'moderator_application' | 'moderator_answer';
+  type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened' | 'moderator_application' | 'moderator_answer' | 'stay_soon';
   title: string;
   body: string | null;
   link: string;
@@ -30,6 +30,7 @@ const TYPE_ICON: Record<Notification['type'], typeof Bell> = {
   zone_opened: MapPinned,
   moderator_application: ShieldCheck,
   moderator_answer: ShieldCheck,
+  stay_soon: CalendarRange,
 };
 
 // Historique persistant, volontairement limité aux interactions directes
@@ -90,7 +91,7 @@ export default function Notifications() {
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-lg mx-auto px-4 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
+            <button aria-label={t('a11y.back')} onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
               className="min-h-10 min-w-10 -ml-2 flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors flex-shrink-0">
               <ArrowLeft className="h-5 w-5" />
             </button>

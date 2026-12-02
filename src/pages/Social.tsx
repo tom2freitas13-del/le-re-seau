@@ -10,6 +10,7 @@ import { useBlockedUsers } from '@/lib/useBlockedUsers';
 import { usePresence } from '@/lib/presence-context';
 import StoriesBar from '@/components/StoriesBar';
 import WeeklyLeaderboard from '@/components/WeeklyLeaderboard';
+import StayCompanions from '@/components/StayCompanions';
 import { computeMatchScore } from '@/lib/matchScore';
 import { INTEREST_OPTIONS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
@@ -277,7 +278,7 @@ export default function Social() {
               <span className="text-sm font-medium text-primary" style={{ fontFamily: 'Jost, sans-serif' }}>
                 {t('social.cityFilterLabel', { city: cityFilter })}
               </span>
-              <button onClick={clearCityFilter} className="text-primary hover:opacity-70 transition-opacity flex-shrink-0">
+              <button aria-label={t('a11y.removeFilter')} onClick={clearCityFilter} className="text-primary hover:opacity-70 transition-opacity flex-shrink-0">
                 <X className="h-3.5 w-3.5" />
               </button>
             </div>
@@ -309,6 +310,7 @@ export default function Social() {
 
       {/* Content */}
       <div className="max-w-lg mx-auto px-4 pt-6">
+        {!isSearching && !isCityFiltering && <StayCompanions />}
         {!isSearching && !isCityFiltering && <WeeklyLeaderboard />}
         {(loading && !isSearching) || (isSearching && searching) ? (
           <div className="grid grid-cols-2 gap-3">

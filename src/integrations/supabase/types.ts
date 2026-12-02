@@ -62,6 +62,52 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['zones']['Insert']>;
         Relationships: [];
       };
+      local_events: {
+        Row: {
+          id: string;
+          zone_id: string;
+          title: string;
+          description: string | null;
+          starts_on: string;
+          ends_on: string | null;
+          time_text: string | null;
+          place: string | null;
+          url: string | null;
+          created_by: string;
+          created_at: string;
+        };
+        Insert: {
+          id?: string;
+          zone_id: string;
+          title: string;
+          description?: string | null;
+          starts_on: string;
+          ends_on?: string | null;
+          time_text?: string | null;
+          place?: string | null;
+          url?: string | null;
+          created_by: string;
+          created_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['local_events']['Insert']>;
+        Relationships: [];
+      };
+      member_stays: {
+        Row: {
+          user_id: string;
+          stay_from: string;
+          stay_to: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          stay_from: string;
+          stay_to: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['member_stays']['Insert']>;
+        Relationships: [];
+      };
       zone_moderators: {
         Row: {
           zone_id: string;
@@ -928,6 +974,17 @@ export interface Database {
         Returns: {
           id: string; slug: string; name: string; status: 'open' | 'waitlist'; member_count: number;
           communes: { code: string; name: string; department_code: string; latitude: number; longitude: number; member_count: number; place_count: number }[];
+        }[];
+      };
+      stay_companions: {
+        Args: Record<string, never>;
+        Returns: { user_id: string; name: string | null; photo_url: string | null; age: number | null }[];
+      };
+      public_outing: {
+        Args: { outing_id: string };
+        Returns: {
+          title: string; category: string; activity_date: string | null; activity_time: string | null; min_age: number | null;
+          zone_name: string; zone_slug: string; participant_count: number; max_participants: number | null;
         }[];
       };
       admin_zone_stats: {

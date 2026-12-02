@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { usePresence } from '@/lib/presence-context';
 import { localDateKey } from '@/lib/dates';
 import CommuneStep from '@/components/CommuneStep';
-import { Waves, UserRound, CalendarHeart, Map, ArrowRight, Sparkles } from 'lucide-react';
+import QuickProfileStep from '@/components/QuickProfileStep';
+import { Waves, UserRound, CalendarHeart, Map, Sparkles } from 'lucide-react';
 
 // Premier écran vu juste après l'inscription : preuve de vie immédiate
-// (vrais chiffres de la communauté), explication du fonctionnement en
-// 3 étapes, puis un seul objectif — donner envie de créer son profil.
-// Sans profil complété, le matching ne fonctionne pas (computeMatchScore
-// renvoie 0 sans centres d'intérêt) : tout converge vers ce CTA.
+// (vrais chiffres de la communauté), puis le strict nécessaire sur la même
+// page — la commune, un prénom, des centres d'intérêt (sans eux le matching
+// renvoie 0) — et c'est parti. Photo et présentation attendront /profile.
 
 interface WelcomeStats {
   total_members: number;
@@ -50,7 +50,7 @@ export default function Welcome() {
   ] as const;
 
   return (
-    <div className="min-h-screen bg-background pb-32">
+    <div className="min-h-screen bg-background pb-16">
 
       {/* ── En-tête océan, même langage visuel que le hero de l'accueil ── */}
       <div className="relative overflow-hidden px-6 pt-14 pb-12 text-center"
@@ -115,8 +115,15 @@ export default function Welcome() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-lg px-4 pt-8">
+      <div className="mx-auto max-w-lg space-y-4 px-4 pt-8">
         <CommuneStep />
+        <QuickProfileStep onDone={() => navigate('/activities')} />
+        <p className="px-1 text-sm text-muted-foreground" style={{ fontFamily: 'Jost, sans-serif', lineHeight: 1.6 }}>
+          <Link to="/profile" className="text-primary underline-offset-2 hover:underline">{t('quickProfile.later')}</Link>
+        </p>
+        <Link to="/activities" className="block py-2 text-center text-sm text-muted-foreground transition-colors hover:text-foreground" style={{ fontFamily: 'Jost, sans-serif' }}>
+          {t('welcome.ctaExplore')}
+        </Link>
       </div>
 
       {/* ── Comment ça marche, en 3 étapes ── */}
@@ -151,24 +158,6 @@ export default function Welcome() {
             <Sparkles className="mr-1.5 inline h-4 w-4 text-gold" />
             {t('welcome.notADatingApp')}
           </p>
-        </div>
-      </div>
-
-      {/* ── CTA fixe : toujours visible, un seul objectif ── */}
-      <div className="fixed bottom-0 left-0 right-0 z-40 border-t border-border/50 bg-background/90 px-4 pb-5 pt-3 backdrop-blur-md">
-        <div className="mx-auto max-w-lg space-y-2">
-          <button
-            onClick={() => navigate('/profile')}
-            className="btn-ocean flex w-full items-center justify-center gap-2 py-4 text-base font-semibold"
-            style={{ boxShadow: '0 8px 32px rgba(28,94,120,0.35)' }}>
-            {t('welcome.ctaProfile')} <ArrowRight className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => navigate('/activities')}
-            className="w-full py-2 text-center text-sm text-muted-foreground transition-colors hover:text-foreground"
-            style={{ fontFamily: 'Jost, sans-serif' }}>
-            {t('welcome.ctaExplore')}
-          </button>
         </div>
       </div>
     </div>

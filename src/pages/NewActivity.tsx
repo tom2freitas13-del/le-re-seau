@@ -12,8 +12,8 @@ import { ADULT_THEME, outingCategoriesFor } from '@/lib/salons';
 import { ADULT_AGE } from '@/lib/minors';
 import LocationPicker from '@/components/LocationPicker';
 import MapLocationPicker from '@/components/MapLocationPicker';
+import { MAX_PHOTO_SIZE_MB, uploadPhoto } from '@/lib/attachments';
 
-const MAX_PHOTO_SIZE_MB = 5;
 
 export default function NewActivity() {
   const { t } = useTranslation();
@@ -76,12 +76,8 @@ export default function NewActivity() {
     try {
       let photo_url: string | null = null;
       if (photoFile) {
-        const ext = photoFile.name.split('.').pop();
-        const path = `${user.id}/${Date.now()}.${ext}`;
-        const { error: upErr } = await supabase.storage.from('activity-photos').upload(path, photoFile);
-        if (upErr) throw upErr;
-        const { data: { publicUrl } } = supabase.storage.from('activity-photos').getPublicUrl(path);
-        photo_url = publicUrl;
+        photo_url = await uploadPhoto('activity-photos', user.id, photoFile);
+        if (!photo_url) throw new Error(t('newActivity.photoUploadError'));
       }
 
       const { data: newActivity, error } = await supabase.from('activities').insert({
@@ -122,7 +118,7 @@ export default function NewActivity() {
     <div className="min-h-screen pb-28 bg-background">
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-lg mx-auto px-4 py-4 flex items-center gap-3">
-          <button onClick={handleBack} className="text-muted-foreground hover:text-foreground transition-colors">
+          <button aria-label={t('a11y.back')} onClick={handleBack} className="text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="flex items-center gap-2">

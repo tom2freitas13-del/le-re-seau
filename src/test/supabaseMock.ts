@@ -4,8 +4,9 @@
 //   const sb = createSupabaseMock();
 //   vi.mock('@/integrations/supabase/client', () => ({ supabase: sb.client }));
 //   sb.responses['zones:insert'] = { data: { id: 'z1' }, error: null };
+//   sb.responses['auth:mfa.listFactors'] = { data: { totp: [] }, error: null };
 
-export type MockCall = { kind: 'rpc' | 'from'; name: string; op: string; args: unknown[] };
+export type MockCall = { kind: 'rpc' | 'from' | 'auth'; name: string; op: string; args: unknown[] };
 export type MockResponse = { data: unknown; error: unknown; count?: number };
 
 export function createSupabaseMock() {
@@ -34,7 +35,27 @@ export function createSupabaseMock() {
     return ch;
   };
 
+  // supabase.auth.* and supabase.auth.mfa.*: recorded, answered by "auth:<name>".
+  const authCall = (name: string) => (...args: unknown[]) => {
+    calls.push({ kind: 'auth', name, op: name, args });
+    return Promise.resolve(responses[`auth:${name}`] ?? { data: null, error: null });
+  };
+  const auth = {
+    resend: authCall('resend'),
+    verifyOtp: authCall('verifyOtp'),
+    signOut: authCall('signOut'),
+    refreshSession: authCall('refreshSession'),
+    mfa: {
+      listFactors: authCall('mfa.listFactors'),
+      getAuthenticatorAssuranceLevel: authCall('mfa.getAuthenticatorAssuranceLevel'),
+      enroll: authCall('mfa.enroll'),
+      challengeAndVerify: authCall('mfa.challengeAndVerify'),
+      unenroll: authCall('mfa.unenroll'),
+    },
+  };
+
   const client = {
+    auth,
     from,
     rpc: (name: string, args?: unknown) => {
       calls.push({ kind: 'rpc', name, op: 'rpc', args: [args] });

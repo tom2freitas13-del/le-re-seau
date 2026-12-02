@@ -8,6 +8,7 @@ import { Eye, EyeOff, Waves } from 'lucide-react';
 import { getStoredReferralCode, clearStoredReferralCode } from '@/lib/referral';
 import { consumePostAuthRedirect } from '@/lib/postAuthRedirect';
 import { translateAuthError } from '@/lib/authErrors';
+import ConfirmEmailPanel from '@/components/ConfirmEmailPanel';
 
 // Fond en dégradé CSS plutôt qu'une photo stock — fiable à 100%, pas de risque
 // d'afficher une image qui ne correspond pas à son contexte.
@@ -28,6 +29,8 @@ export default function Auth() {
   // Fait clignoter le bouton « S'inscrire » quand on tente de se connecter
   // avec un email qui n'a pas de compte.
   const [signupBlink, setSignupBlink] = useState(false);
+  // Address waiting for its confirmation link (after signing up, or signing in too early).
+  const [confirmFor, setConfirmFor] = useState<string | null>(null);
   const navigate = useNavigate();
   const { user } = useAuth();
 
@@ -97,6 +100,7 @@ export default function Auth() {
           }
           if (error.message.toLowerCase().includes('email not confirmed')) {
             toast.error(t('auth.emailNotConfirmed'));
+            setConfirmFor(email);
             return;
           }
           throw error;
@@ -133,9 +137,9 @@ export default function Auth() {
         } else {
           // Confirmation d'email activée : pas de session tant que le lien
           // reçu par mail n'est pas cliqué — on l'explique au lieu de
-          // rediriger vers une page qui renverrait ici.
-          toast.success(t('auth.confirmEmailSent'));
+          // rediriger vers une page qui renverrait ici, avec de quoi le renvoyer.
           setMode('login');
+          setConfirmFor(email);
         }
       }
     } catch (error) {
@@ -209,6 +213,10 @@ export default function Auth() {
 
         {/* Card */}
         <div className="w-full max-w-sm glass rounded-3xl p-6 shadow-2xl animate-fade-up anim-d1">
+          {confirmFor ? (
+            <ConfirmEmailPanel email={confirmFor} onBack={() => { setConfirmFor(null); setMode('login'); }} />
+          ) : (
+          <>
           {/* Google — sans objet pour la réinitialisation de mot de passe */}
           {mode !== 'forgot' && (
           <>
@@ -239,19 +247,20 @@ export default function Auth() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-3">
-            <input type="email" placeholder={t('auth.email')} value={email}
+            <input type="email" placeholder={t('auth.email')} aria-label={t('auth.email')} autoComplete="email" value={email}
               onChange={e => setEmail(e.target.value)} required
               className="w-full px-4 py-3.5 rounded-xl border border-border/60 bg-white/80 text-sm outline-none focus:ring-2 focus:ring-primary/30"
               style={{ fontFamily: 'Jost, sans-serif' }} />
             {mode !== 'forgot' && (
             <div className="relative">
-              <input type={showPwd ? 'text' : 'password'} placeholder={t('auth.password')} value={password}
+              <input type={showPwd ? 'text' : 'password'} placeholder={t('auth.password')} aria-label={t('auth.password')} value={password}
+                autoComplete={isLogin ? 'current-password' : 'new-password'}
                 onChange={e => setPassword(e.target.value)} required minLength={8}
                 className="w-full px-4 py-3.5 rounded-xl border border-border/60 bg-white/80 text-sm outline-none focus:ring-2 focus:ring-primary/30 pr-10"
                 style={{ fontFamily: 'Jost, sans-serif' }} />
-              <button type="button" onClick={() => setShowPwd(!showPwd)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground">
-                {showPwd ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              <button type="button" onClick={() => setShowPwd(!showPwd)} aria-label={t(showPwd ? 'auth.hidePassword' : 'auth.showPassword')} aria-pressed={showPwd}
+                className="absolute right-1 top-1/2 -translate-y-1/2 flex h-10 w-10 items-center justify-center text-muted-foreground hover:text-foreground">
+                {showPwd ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               </button>
             </div>
             )}
@@ -309,6 +318,8 @@ export default function Auth() {
                 {isLogin ? t('auth.signup') : t('auth.login')}
               </span>
             </button>
+          )}
+          </>
           )}
         </div>
       </div>

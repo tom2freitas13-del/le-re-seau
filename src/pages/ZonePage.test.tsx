@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import i18n from '@/lib/i18n';
 import ZonePage from './ZonePage';
@@ -45,14 +45,15 @@ describe('zone page', () => {
     open('/rodez');
     expect(await screen.findByText('12 personnes attendent déjà')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'M\'inscrire sur la liste d\'attente' })).toHaveAttribute('href', '/auth?mode=signup');
-    expect(robots()).toBe('noindex');
+    // Set by an effect, which may run after the text shows up.
+    await waitFor(() => expect(robots()).toBe('noindex'));
   });
 
   it('is a 404 for an unknown address', async () => {
     sb.responses['rpc:public_zones'] = { data: [], error: null };
     open('/nimporte-quoi');
     expect(await screen.findByRole('heading', { name: '404' })).toBeInTheDocument();
-    expect(robots()).toBe('noindex');
+    await waitFor(() => expect(robots()).toBe('noindex'));
   });
 
   it('a failure is never shown as a 404, and can be retried', async () => {

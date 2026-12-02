@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Download, X } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
@@ -7,6 +8,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export default function InstallBanner() {
+  const { t } = useTranslation();
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [visible, setVisible] = useState(false);
 
@@ -46,7 +48,7 @@ export default function InstallBanner() {
         <button onClick={handleInstall} className="text-xs font-semibold bg-white/20 px-3 py-1.5 rounded-full flex-shrink-0">
           Installer
         </button>
-        <button onClick={handleDismiss} className="flex-shrink-0">
+        <button aria-label={t('a11y.dismiss')} onClick={handleDismiss} className="flex-shrink-0">
           <X className="h-4 w-4" />
         </button>
       </div>

@@ -11,6 +11,7 @@ import AdminStatsPanel from '@/components/AdminStatsPanel';
 import AdminConversationsPanel from '@/components/AdminConversationsPanel';
 import AdminZonesPanel from '@/components/AdminZonesPanel';
 import AppealsPanel from '@/components/AppealsPanel';
+import TwoFactorReminder from '@/components/TwoFactorReminder';
 import ModerationDialog, { RemoveContentDialog } from '@/components/ModerationDialog';
 import { ModeratedContent, restoreMember, suspendMember, warnMember } from '@/lib/moderation';
 
@@ -199,7 +200,7 @@ export default function Admin() {
     <div className="min-h-screen pb-16 bg-background">
       <div className="sticky top-0 z-40 bg-background/90 backdrop-blur-md border-b border-border/50">
         <div className="max-w-2xl mx-auto px-4 py-4 flex items-center gap-3">
-          <button onClick={() => navigate('/')} className="text-muted-foreground hover:text-foreground transition-colors">
+          <button aria-label={t('a11y.back')} onClick={() => navigate('/')} className="text-muted-foreground hover:text-foreground transition-colors">
             <ArrowLeft className="h-5 w-5" />
           </button>
           <div className="h-10 w-10 rounded-2xl bg-destructive/10 flex items-center justify-center">
@@ -213,6 +214,8 @@ export default function Admin() {
       </div>
 
       <div className="max-w-2xl mx-auto px-4 pt-6">
+        <TwoFactorReminder />
+
         {/* Sections (admins uniquement ; un modérateur n'a que les signalements) */}
         {isAdmin && (
         <div className="flex flex-wrap gap-2 mb-6">

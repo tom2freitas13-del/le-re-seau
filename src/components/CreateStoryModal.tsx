@@ -77,7 +77,7 @@ export default function CreateStoryModal({ onClose, onCreated }: CreateStoryModa
       <div className="bg-card rounded-3xl p-5 w-full max-w-sm space-y-4" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h2 className="font-display text-xl font-semibold">{t('createStoryModal.title')}</h2>
-          <button onClick={onClose} className="h-9 w-9 flex items-center justify-center text-muted-foreground hover:text-foreground">
+          <button aria-label={t('a11y.close')} onClick={onClose} className="h-9 w-9 flex items-center justify-center text-muted-foreground hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
         </div>

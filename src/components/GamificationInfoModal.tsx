@@ -21,7 +21,7 @@ export function GamificationInfoModal({ totalPoints = 0, onClose }: Gamification
           <h2 className="font-display text-xl font-semibold flex items-center gap-2">
             <Info className="h-5 w-5 text-primary" /> {t('gamificationInfo.title')}
           </h2>
-          <button onClick={onClose} className="min-h-10 min-w-10 flex items-center justify-center -mr-2 text-muted-foreground hover:text-foreground">
+          <button aria-label={t('a11y.close')} onClick={onClose} className="min-h-10 min-w-10 flex items-center justify-center -mr-2 text-muted-foreground hover:text-foreground">
             <X className="h-5 w-5" />
           </button>
         </div>

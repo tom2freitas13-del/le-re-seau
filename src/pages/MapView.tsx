@@ -312,7 +312,7 @@ export default function MapView() {
       {selected && (
         <div className="fixed bottom-16 left-0 right-0 z-40 px-4 pb-2 animate-fade-up">
           <div className="max-w-lg mx-auto card-premium p-4 relative shadow-xl">
-            <button onClick={() => setSelected(null)} className="absolute top-3 right-3 text-muted-foreground hover:text-foreground">
+            <button aria-label={t('a11y.close')} onClick={() => setSelected(null)} className="absolute top-3 right-3 text-muted-foreground hover:text-foreground">
               <X className="h-4 w-4" />
             </button>
             <span className="pill bg-ocean-light text-primary mb-2 inline-block">

@@ -1,6 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
+import { PHOTO_SIDE, preparePhoto } from '@/lib/photos';
 
-export const MAX_PHOTO_SIZE_MB = 5;
+export { MAX_PHOTO_SIZE_MB } from '@/lib/photos';
 
 // Le format réellement produit par MediaRecorder dépend de l'appareil
 // (webm/opus sur desktop et Android, mp4/aac sur iOS Safari) — on ne peut
@@ -24,14 +25,18 @@ function filePath(userId: string, extension: string): string {
 // access to it (see lib/attachmentUrl).
 export async function uploadVoiceMessage(bucket: string, userId: string, blob: Blob, mimeType: string): Promise<string | null> {
   const path = filePath(userId, audioExtension(mimeType));
-  const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType: mimeType });
+  // Without ";codecs=…": the type alone is what the buckets accept.
+  const { error } = await supabase.storage.from(bucket).upload(path, blob, { contentType: mimeType.split(';')[0] });
   if (error) return null;
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }
 
-export async function uploadPhoto(bucket: string, userId: string, file: File): Promise<string | null> {
-  const path = filePath(userId, file.name.split('.').pop() ?? '');
-  const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType: file.type });
+// Reduced, and without the GPS position written by the camera (lib/photos).
+export async function uploadPhoto(bucket: string, userId: string, file: File, maxSide: number = PHOTO_SIDE.photo): Promise<string | null> {
+  const photo = await preparePhoto(file, maxSide);
+  if (!photo) return null;
+  const path = filePath(userId, photo.type === 'image/webp' ? 'webp' : 'jpg');
+  const { error } = await supabase.storage.from(bucket).upload(path, photo, { contentType: photo.type });
   if (error) return null;
   return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl;
 }

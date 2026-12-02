@@ -181,7 +181,7 @@ export default function HomeFeed() {
                     </span>
                   </button>
                   {post.author_id === user.id || isAdmin ? (
-                    <button onClick={() => setConfirmDeleteId(post.id)} disabled={deletingId === post.id}
+                    <button aria-label={t('a11y.delete')} onClick={() => setConfirmDeleteId(post.id)} disabled={deletingId === post.id}
                       className="text-muted-foreground hover:text-destructive transition-colors flex-shrink-0 disabled:opacity-50">
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -201,7 +201,7 @@ export default function HomeFeed() {
                   )}
 
                   <div className="flex items-center gap-4 pt-1">
-                    <button onClick={() => toggleLike(post.id)} className={cn('flex items-center gap-1.5 text-xs', myLikes.has(post.id) ? 'text-red-500' : 'text-muted-foreground')}>
+                    <button aria-label={t('a11y.like')} onClick={() => toggleLike(post.id)} className={cn('flex items-center gap-1.5 text-xs', myLikes.has(post.id) ? 'text-red-500' : 'text-muted-foreground')}>
                       <Heart className={cn('h-5 w-5', myLikes.has(post.id) && 'fill-red-500')} />
                     </button>
                     {(likeCounts[post.id] || 0) > 0 && (
@@ -213,7 +213,7 @@ export default function HomeFeed() {
                       <MessageCircle className="h-5 w-5" />
                       {commentCounts[post.id] || 0}
                     </button>
-                    <button onClick={() => handleShare(post)} className="flex items-center gap-1.5 text-xs text-muted-foreground ml-auto">
+                    <button aria-label={t('a11y.share')} onClick={() => handleShare(post)} className="flex items-center gap-1.5 text-xs text-muted-foreground ml-auto">
                       <Share2 className="h-5 w-5" />
                     </button>
                   </div>

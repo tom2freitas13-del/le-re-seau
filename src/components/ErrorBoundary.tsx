@@ -1,5 +1,4 @@
 import { Component, ReactNode } from 'react';
-import * as Sentry from '@sentry/react';
 import { AlertTriangle } from 'lucide-react';
 import { showLiveApp } from '@/lib/prerender';
 
@@ -31,7 +30,10 @@ export default class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error) {
     console.error('ErrorBoundary caught:', error);
-    Sentry.captureException(error);
+    // Loaded on demand (main.tsx): the same module, already there once Sentry was set up.
+    if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
+      import('@sentry/react').then(Sentry => Sentry.captureException(error), () => undefined);
+    }
     showLiveApp();
   }
 

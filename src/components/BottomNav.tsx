@@ -63,7 +63,7 @@ export default function BottomNav() {
             <button onClick={handleEnable} className="text-xs font-semibold bg-white/20 px-3 py-1.5 rounded-full flex-shrink-0">
               {t('nav.enable')}
             </button>
-            <button onClick={handleDismiss} className="flex-shrink-0">
+            <button aria-label={t('a11y.dismiss')} onClick={handleDismiss} className="flex-shrink-0">
               <X className="h-4 w-4" />
             </button>
           </div>

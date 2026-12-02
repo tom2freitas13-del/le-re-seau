@@ -73,7 +73,7 @@ export default function FeedCommentsSheet({ postId, onClose, onCommentAdded }: F
       <div className="bg-background rounded-t-3xl w-full max-w-lg max-h-[75vh] flex flex-col safe-area-bottom" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-border/50 flex-shrink-0">
           <h2 className="font-display text-lg font-semibold">{t('feed.commentsTitle')}</h2>
-          <button onClick={onClose} className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:text-destructive transition-colors">
+          <button aria-label={t('a11y.close')} onClick={onClose} className="h-8 w-8 rounded-full bg-secondary flex items-center justify-center text-foreground hover:text-destructive transition-colors">
             <X className="h-4 w-4" />
           </button>
         </div>
