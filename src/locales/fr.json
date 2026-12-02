@@ -1594,5 +1594,21 @@
     "goneCtaTitle": "D'autres sorties t'attendent",
     "goneCtaSubtitle": "Sorties, entraide et voisins près de chez toi, gratuitement.",
     "goneCta": "Découvrir Le Ré-seau"
+  },
+  "stay": {
+    "title": "Mon prochain séjour",
+    "why": "Tu ne vis pas ici toute l'année ? Indique tes dates : tu verras qui sera là en même temps, et on te préviendra une semaine avant. Personne d'autre ne voit tes dates.",
+    "from": "Arrivée",
+    "to": "Départ",
+    "save": "Enregistrer mon séjour",
+    "remove": "Retirer",
+    "saved": "Séjour enregistré.",
+    "datesRequired": "Indique la date d'arrivée et celle de départ.",
+    "orderError": "Le départ doit suivre l'arrivée.",
+    "tooLong": "Un séjour dure au plus un an.",
+    "companionsTitle": "Là en même temps que toi",
+    "companionsHint_one": "{{count}} membre sera là pendant ton séjour.",
+    "companionsHint_other": "{{count}} membres seront là pendant ton séjour.",
+    "someone": "Un membre"
   }
 }

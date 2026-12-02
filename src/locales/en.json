@@ -1594,5 +1594,21 @@
     "goneCtaTitle": "Other outings are waiting",
     "goneCtaSubtitle": "Outings, help and neighbours near you, for free.",
     "goneCta": "Discover Le Ré-seau"
+  },
+  "stay": {
+    "title": "My next stay",
+    "why": "Not here all year round? Add your dates: you will see who is around at the same time, and we will remind you a week before. Nobody else sees your dates.",
+    "from": "Arrival",
+    "to": "Departure",
+    "save": "Save my stay",
+    "remove": "Remove",
+    "saved": "Stay saved.",
+    "datesRequired": "Enter the arrival and departure dates.",
+    "orderError": "Departure must come after arrival.",
+    "tooLong": "A stay lasts a year at most.",
+    "companionsTitle": "Around at the same time",
+    "companionsHint_one": "{{count}} member will be around during your stay.",
+    "companionsHint_other": "{{count}} members will be around during your stay.",
+    "someone": "A member"
   }
 }

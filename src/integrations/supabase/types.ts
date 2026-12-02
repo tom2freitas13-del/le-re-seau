@@ -62,6 +62,22 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['zones']['Insert']>;
         Relationships: [];
       };
+      member_stays: {
+        Row: {
+          user_id: string;
+          stay_from: string;
+          stay_to: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          stay_from: string;
+          stay_to: string;
+          updated_at?: string;
+        };
+        Update: Partial<Database['public']['Tables']['member_stays']['Insert']>;
+        Relationships: [];
+      };
       zone_moderators: {
         Row: {
           zone_id: string;
@@ -929,6 +945,10 @@ export interface Database {
           id: string; slug: string; name: string; status: 'open' | 'waitlist'; member_count: number;
           communes: { code: string; name: string; department_code: string; latitude: number; longitude: number; member_count: number; place_count: number }[];
         }[];
+      };
+      stay_companions: {
+        Args: Record<string, never>;
+        Returns: { user_id: string; name: string | null; photo_url: string | null; age: number | null }[];
       };
       public_outing: {
         Args: { outing_id: string };

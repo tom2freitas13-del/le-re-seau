@@ -19,6 +19,7 @@ import { communeFromProfile, communeToProfileColumns } from '@/lib/profileLocati
 import { usePendingReportsCount } from '@/lib/usePendingReportsCount';
 import { MAX_PHOTO_SIZE_MB, uploadPhoto } from '@/lib/attachments';
 import { PHOTO_SIDE } from '@/lib/photos';
+import StayCard from '@/components/StayCard';
 
 const BIO_MAX = 300;
 // Rayons proposés (bornés côté base entre 5 et 100 km).
@@ -407,6 +408,9 @@ export default function Profile() {
             </fieldset>
           )}
         </div>
+
+        {/* Dates de séjour : vues de personne d'autre */}
+        <StayCard />
 
         {/* Centres d'intérêt */}
         <div className="card-premium p-5">

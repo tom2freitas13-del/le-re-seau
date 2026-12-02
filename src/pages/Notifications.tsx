@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, Bell, MessageCircle, Image as ImageIcon, Heart, MessageSquare, CheckCheck, ShieldCheck, Calendar, MapPinned } from 'lucide-react';
+import { ArrowLeft, Bell, MessageCircle, Image as ImageIcon, Heart, MessageSquare, CheckCheck, ShieldCheck, Calendar, MapPinned, CalendarRange } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/lib/auth-context';
 import { formatMessageTime } from '@/lib/constants';
@@ -9,7 +9,7 @@ import BottomNav from '@/components/BottomNav';
 
 interface Notification {
   id: string;
-  type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened' | 'moderator_application' | 'moderator_answer';
+  type: 'new_message' | 'new_group_message' | 'new_post' | 'post_liked' | 'post_commented' | 'report_resolved' | 'activity_joined' | 'moderation_decision' | 'moderation_appeal' | 'zone_opened' | 'moderator_application' | 'moderator_answer' | 'stay_soon';
   title: string;
   body: string | null;
   link: string;
@@ -30,6 +30,7 @@ const TYPE_ICON: Record<Notification['type'], typeof Bell> = {
   zone_opened: MapPinned,
   moderator_application: ShieldCheck,
   moderator_answer: ShieldCheck,
+  stay_soon: CalendarRange,
 };
 
 // Historique persistant, volontairement limité aux interactions directes
