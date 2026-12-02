@@ -964,6 +964,7 @@
     "deleteModeration": "Delete this review (moderation)"
   },
   "newActivity": {
+    "photoUploadError": "The photo could not be sent. Try a JPEG or PNG photo.",
     "adultsOnly": "Drinks are for people aged {{age}} and over.",
     "title": "Create an activity",
     "addPhoto": "Add a photo (optional)",

@@ -12,8 +12,8 @@ import { ADULT_THEME, outingCategoriesFor } from '@/lib/salons';
 import { ADULT_AGE } from '@/lib/minors';
 import LocationPicker from '@/components/LocationPicker';
 import MapLocationPicker from '@/components/MapLocationPicker';
+import { MAX_PHOTO_SIZE_MB, uploadPhoto } from '@/lib/attachments';
 
-const MAX_PHOTO_SIZE_MB = 5;
 
 export default function NewActivity() {
   const { t } = useTranslation();
@@ -76,12 +76,8 @@ export default function NewActivity() {
     try {
       let photo_url: string | null = null;
       if (photoFile) {
-        const ext = photoFile.name.split('.').pop();
-        const path = `${user.id}/${Date.now()}.${ext}`;
-        const { error: upErr } = await supabase.storage.from('activity-photos').upload(path, photoFile);
-        if (upErr) throw upErr;
-        const { data: { publicUrl } } = supabase.storage.from('activity-photos').getPublicUrl(path);
-        photo_url = publicUrl;
+        photo_url = await uploadPhoto('activity-photos', user.id, photoFile);
+        if (!photo_url) throw new Error(t('newActivity.photoUploadError'));
       }
 
       const { data: newActivity, error } = await supabase.from('activities').insert({

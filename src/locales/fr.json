@@ -964,6 +964,7 @@
     "deleteModeration": "Supprimer cet avis (modération)"
   },
   "newActivity": {
+    "photoUploadError": "La photo n'a pas pu être envoyée. Essayez une photo JPEG ou PNG.",
     "adultsOnly": "Un apéro est réservé aux {{age}} ans et plus.",
     "title": "Créer une activité",
     "addPhoto": "Ajouter une photo (optionnel)",
