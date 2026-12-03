@@ -48,6 +48,7 @@ const CityPage = lazy(() => import("./pages/CityPage"));
 const Notifications = lazy(() => import("./pages/Notifications"));
 const Decisions = lazy(() => import("./pages/Decisions"));
 const BecomeModerator = lazy(() => import("./pages/BecomeModerator"));
+const Unsubscribe = lazy(() => import("./pages/Unsubscribe"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
 function RouteLoading() {
@@ -62,7 +63,7 @@ const queryClient = new QueryClient();
 
 // Pages toujours accessibles même à un compte banni (pour pouvoir
 // se déconnecter, consulter les infos, ou comprendre la situation).
-const ALWAYS_ACCESSIBLE = ['/', '/about', '/auth', '/reset-password', '/community-rules', '/privacy', '/terms', '/legal-notice'];
+const ALWAYS_ACCESSIBLE = ['/', '/about', '/auth', '/reset-password', '/community-rules', '/privacy', '/terms', '/legal-notice', '/unsubscribe'];
 
 function AppRoutes() {
   const { isBanned, needsAge, loading, secondStepPending } = useAuth();
@@ -117,6 +118,7 @@ function AppRoutes() {
           <Route path="/notifications" element={<Notifications />} />
           <Route path="/decisions" element={<Decisions />} />
           <Route path="/become-moderator" element={<BecomeModerator />} />
+          <Route path="/unsubscribe" element={<Unsubscribe />} />
           {/* Public pages of a zone and of its communes: /ile-de-re, /ile-de-re/loix */}
           <Route path="/:zoneSlug" element={<ZonePage />} />
           <Route path="/:zoneSlug/:communeSlug" element={<CityPage />} />

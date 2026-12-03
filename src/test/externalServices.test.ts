@@ -33,7 +33,9 @@ describe('external services', () => {
   it.each([['fr', fr], ['en', en]])('the privacy policy (%s) lists every service actually contacted, and only those', (_lang, locale) => {
     const items: string[] = locale.privacy.servicesItems;
     for (const name of Object.values(CALLED)) expect(items.some(i => i.includes(name))).toBe(true);
-    // + Google sign-in, which goes through Supabase rather than a URL in the code.
-    expect(items).toHaveLength(Object.keys(CALLED).length + 1);
+    // + Google sign-in, which goes through Supabase rather than a URL in the code,
+    // + Sentry, whose address comes from VITE_SENTRY_DSN.
+    expect(items.some(i => i.includes('Sentry'))).toBe(true);
+    expect(items).toHaveLength(Object.keys(CALLED).length + 2);
   });
 });
