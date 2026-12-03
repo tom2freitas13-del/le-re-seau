@@ -1,7 +1,6 @@
 import { ComponentType } from 'react';
 import { renderToString } from 'react-dom/server';
-import { StaticRouter } from 'react-router-dom/server';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, StaticRouter } from 'react-router-dom';
 import '@/lib/i18n';
 import { AuthContext, VISITOR } from '@/lib/auth-context';
 import { PrerenderContext, PrerenderHead } from '@/lib/prerender';
