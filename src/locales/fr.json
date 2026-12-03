@@ -437,7 +437,7 @@
   "privacy": {
     "title": "Politique de confidentialité",
     "back": "Retour",
-    "lastUpdated": "Dernière mise à jour : 2 décembre 2026",
+    "lastUpdated": "Dernière mise à jour : 3 décembre 2026",
     "intro": "Le Ré-seau (« nous ») respecte votre vie privée. Cette page explique de manière simple quelles données nous collectons, pourquoi, et comment vous pouvez les gérer.",
     "dataTitle": "Données collectées",
     "dataItems": [
@@ -449,7 +449,8 @@
       "Si vous activez les notifications, un identifiant d'abonnement technique (push subscription) permettant de vous envoyer des notifications sur cet appareil.",
       "Si vous les indiquez, les dates de votre prochain séjour. Elles ne sont visibles que par vous : les autres membres voient seulement que vous serez là en même temps qu'eux.",
       "Les photos que vous envoyez sont réduites sur votre appareil avant l'envoi, et les informations ajoutées par l'appareil photo (position GPS, date, modèle) en sont retirées.",
-      "Pour les membres de l'équipe qui l'activent, la clé de la double authentification, conservée par Supabase."
+      "Pour les membres de l'équipe qui l'activent, la clé de la double authentification, conservée par Supabase.",
+      "Si vous activez le résumé de la semaine par email, ce choix et la date du dernier envoi. Vous l'arrêtez dans vos réglages ou avec le lien de chaque email."
     ],
     "purposeTitle": "Finalités et base légale",
     "purposeItems": [
@@ -465,7 +466,7 @@
     "retentionTitle": "Durée de conservation",
     "retentionBody": "Vos données sont conservées tant que votre compte est actif. En cas de suppression de votre compte, vos données sont effacées définitivement, à l'exception des éléments que nous serions légalement tenus de conserver plus longtemps (par exemple en cas de signalement en cours de traitement). Le journal des accès de modération est conservé au maximum 12 mois. Une décision de modération (motif, extrait du contenu retiré, contestation) est conservée 12 mois, ou, pour une suspension de compte, 12 mois après sa levée. Une candidature de modérateur est conservée 12 mois après notre réponse. Une photo ou un message vocal supprimé est effacé de nos serveurs sous 48 heures. Les dates d'un séjour sont effacées le lendemain de son dernier jour.",
     "hostingTitle": "Hébergement et sous-traitants",
-    "hostingBody": "L'application est hébergée sur Cloudflare Pages et utilise Supabase pour l'authentification, la base de données et le stockage des photos. Aucune donnée n'est revendue à des tiers. Une copie de sauvegarde de la base de données, chiffrée avant de quitter nos serveurs, est conservée 90 jours sur GitHub (Microsoft) : seule l'équipe détient la clé qui permet de la lire.",
+    "hostingBody": "L'application est hébergée sur Cloudflare Pages et utilise Supabase pour l'authentification, la base de données et le stockage des photos. Aucune donnée n'est revendue à des tiers. Une copie de sauvegarde de la base de données, chiffrée avant de quitter nos serveurs, est conservée 90 jours sur GitHub (Microsoft) : seule l'équipe détient la clé qui permet de la lire. Les emails du site (confirmation d'inscription, mot de passe oublié et, si vous l'activez, le résumé de la semaine) sont envoyés par Brevo, société française.",
     "servicesTitle": "Services appelés par votre navigateur",
     "servicesIntro": "Certaines fonctions interrogent directement un service extérieur. Comme pour tout site web, ce service reçoit alors votre adresse IP :",
     "servicesItems": [
@@ -473,7 +474,8 @@
       "Géoplateforme de l'IGN (data.geopf.fr) : recherche d'une adresse ou d'un lieu.",
       "OpenStreetMap : fonds de carte, quand vous affichez une carte.",
       "Open-Meteo : météo au centre de votre communauté (pas à votre position).",
-      "Google : uniquement si vous choisissez « Continuer avec Google »."
+      "Google : uniquement si vous choisissez « Continuer avec Google ».",
+      "Sentry (serveurs en Allemagne) : signalement des erreurs techniques du site, sans votre nom ni votre adresse email, pour que nous puissions les corriger."
     ],
     "rightsTitle": "Vos droits (RGPD)",
     "rightsIntro": "Conformément au Règlement Général sur la Protection des Données, vous pouvez à tout moment :",
@@ -1658,5 +1660,18 @@
     "likers_other": "{{count}} personnes aiment, voir qui",
     "viewers_one": "Vu par {{count}} personne, voir qui",
     "viewers_other": "Vu par {{count}} personnes, voir qui"
+  },
+  "emailDigest": {
+    "title": "Résumé de la semaine par email",
+    "description": "Le vendredi matin, les sorties et événements des deux semaines à venir près de chez toi, envoyés à {{email}}. Seulement quand il y a du nouveau.",
+    "turnedOn": "Résumé activé : premier envoi vendredi, s’il y a du nouveau.",
+    "turnedOff": "Tu ne recevras plus le résumé.",
+    "error": "Impossible d’enregistrer ton choix pour le moment. Réessaie dans un instant.",
+    "unsubscribeMetaTitle": "Résumé par email | Le Ré-seau",
+    "unsubscribedTitle": "Tu ne recevras plus le résumé",
+    "unsubscribedBody": "C’est noté. Tu peux le réactiver quand tu veux dans tes réglages.",
+    "invalidTitle": "Ce lien ne fonctionne plus",
+    "invalidBody": "Tu t’es peut-être déjà désabonné. Tu peux vérifier et changer ton choix dans tes réglages.",
+    "toSettings": "Ouvrir mes réglages"
   }
 }

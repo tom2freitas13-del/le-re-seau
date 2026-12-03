@@ -92,6 +92,19 @@ export interface Database {
         Update: Partial<Database['public']['Tables']['local_events']['Insert']>;
         Relationships: [];
       };
+      email_digest_subscriptions: {
+        Row: {
+          user_id: string;
+          token: string;
+          created_at: string;
+          last_sent_at: string | null;
+        };
+        Insert: {
+          user_id: string;
+        };
+        Update: Record<string, never>;
+        Relationships: [];
+      };
       member_stays: {
         Row: {
           user_id: string;
@@ -975,6 +988,10 @@ export interface Database {
           id: string; slug: string; name: string; status: 'open' | 'waitlist'; member_count: number;
           communes: { code: string; name: string; department_code: string; latitude: number; longitude: number; member_count: number; place_count: number }[];
         }[];
+      };
+      unsubscribe_email_digest: {
+        Args: { unsubscribe_token: string };
+        Returns: boolean;
       };
       stay_companions: {
         Args: Record<string, never>;

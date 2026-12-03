@@ -5,7 +5,7 @@
  */
 export const APP_SEGMENTS = [
   'about', 'activities', 'admin', 'auth', 'become-moderator', 'chat', 'community-rules', 'decisions', 'discussions', 'groups', 'jobs',
-  'legal-notice', 'map', 'notifications', 'privacy', 'profile', 'reset-password', 'settings', 'social', 'terms', 'welcome',
+  'legal-notice', 'map', 'notifications', 'privacy', 'profile', 'reset-password', 'settings', 'social', 'terms', 'unsubscribe', 'welcome',
 ] as const;
 
 /** Public page of a zone or of one of its communes. */

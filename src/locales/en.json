@@ -437,7 +437,7 @@
   "privacy": {
     "title": "Privacy Policy",
     "back": "Back",
-    "lastUpdated": "Last updated: 2 December 2026",
+    "lastUpdated": "Last updated: 3 December 2026",
     "intro": "Le Ré-seau (\"we\") respects your privacy. This page explains in simple terms what data we collect, why, and how you can manage it.",
     "dataTitle": "Data collected",
     "dataItems": [
@@ -449,7 +449,8 @@
       "If you enable notifications, a technical subscription identifier (push subscription) allowing us to send you notifications on this device.",
       "If you enter them, the dates of your next stay. Only you can see them: other members only see that you will be around at the same time as them.",
       "Photos you send are reduced on your device before sending, and the information added by the camera (GPS position, date, model) is removed from them.",
-      "For team members who turn it on, the two-step sign-in key, kept by Supabase."
+      "For team members who turn it on, the two-step sign-in key, kept by Supabase.",
+      "If you turn on the weekly summary by email, that choice and the date of the last email. You stop it in your settings or with the link in each email."
     ],
     "purposeTitle": "Purposes and legal basis",
     "purposeItems": [
@@ -465,7 +466,7 @@
     "retentionTitle": "Retention period",
     "retentionBody": "Your data is kept as long as your account is active. If you delete your account, your data is permanently erased, except for anything we would be legally required to keep longer (for example while a report is being handled). The moderation access log is kept for at most 12 months. A moderation decision (reason, excerpt of the removed content, objection) is kept for 12 months or, for an account suspension, 12 months after it is lifted. A moderator application is kept for 12 months after our answer. A deleted photo or voice message is erased from our servers within 48 hours. The dates of a stay are erased the day after it ends.",
     "hostingTitle": "Hosting and subprocessors",
-    "hostingBody": "The application is hosted on Cloudflare Pages and uses Supabase for authentication, the database, and photo storage. No data is resold to third parties. A backup copy of the database, encrypted before it leaves our servers, is kept for 90 days on GitHub (Microsoft): only the team holds the key to read it.",
+    "hostingBody": "The application is hosted on Cloudflare Pages and uses Supabase for authentication, the database, and photo storage. No data is resold to third parties. A backup copy of the database, encrypted before it leaves our servers, is kept for 90 days on GitHub (Microsoft): only the team holds the key to read it. The site's emails (sign-up confirmation, forgotten password and, if you turn it on, the weekly summary) are sent by Brevo, a French company.",
     "servicesTitle": "Services contacted by your browser",
     "servicesIntro": "Some features query an external service directly. As with any website, that service then receives your IP address:",
     "servicesItems": [
@@ -473,7 +474,8 @@
       "IGN Géoplateforme (data.geopf.fr): search for an address or a place.",
       "OpenStreetMap: map backgrounds, when you display a map.",
       "Open-Meteo: weather at the centre of your community (not at your position).",
-      "Google: only if you choose \"Continue with Google\"."
+      "Google: only if you choose \"Continue with Google\".",
+      "Sentry (servers in Germany): reports of technical errors on the site, without your name or email address, so that we can fix them."
     ],
     "rightsTitle": "Your rights (GDPR)",
     "rightsIntro": "In accordance with the General Data Protection Regulation, you can at any time:",
@@ -1658,5 +1660,18 @@
     "likers_other": "{{count}} people like this, see who",
     "viewers_one": "Seen by {{count}} person, see who",
     "viewers_other": "Seen by {{count}} people, see who"
+  },
+  "emailDigest": {
+    "title": "Weekly summary by email",
+    "description": "On Friday mornings, the outings and events of the next two weeks near you, sent to {{email}}. Only when there is something new.",
+    "turnedOn": "Summary on: first email on Friday, if there is something new.",
+    "turnedOff": "You will no longer get the summary.",
+    "error": "Could not save your choice right now. Try again in a moment.",
+    "unsubscribeMetaTitle": "Email summary | Le Ré-seau",
+    "unsubscribedTitle": "You will no longer get the summary",
+    "unsubscribedBody": "Done. You can turn it back on any time in your settings.",
+    "invalidTitle": "This link no longer works",
+    "invalidBody": "You may have unsubscribed already. You can check and change your choice in your settings.",
+    "toSettings": "Open my settings"
   }
 }

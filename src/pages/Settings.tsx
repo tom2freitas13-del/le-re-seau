@@ -15,6 +15,7 @@ import { getTheme, setTheme, type Theme } from '@/lib/theme';
 import { translateAuthError } from '@/lib/authErrors';
 import { usePendingReportsCount } from '@/lib/usePendingReportsCount';
 import TwoFactorSettings from '@/components/TwoFactorSettings';
+import EmailDigestToggle from '@/components/EmailDigestToggle';
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
   return <h3 className="font-display text-xl font-semibold mb-3">{children}</h3>;
@@ -200,6 +201,9 @@ export default function Settings() {
             </div>
           )}
         </div>
+
+        {/* Résumé hebdomadaire par email (Brevo), sur demande seulement */}
+        <EmailDigestToggle />
 
         {/* Langue */}
         <div className="card-premium p-5">
